@@ -22,7 +22,7 @@
     "@simplewebauthn/server": "^14.1.0",
     "@tabler/icons-react": "^3.46.0",
     "astro": "^7.3.3",
-    "fast-xml-parser": "^5.2.5",
+    "fast-xml-parser": "^5.12.1",
     "hono": "^4.13.8",
     "postgres": "^4.1.0",
     "react": "^19.1.0",
