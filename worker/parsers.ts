@@ -4,6 +4,7 @@
  */
 import { XMLParser } from 'fast-xml-parser';
 
+import { collectionStreamFor } from './sourceRegistry';
 import type { ContentType, FdePillar, SourceRecord } from './sourceRegistry';
 import { AI_PATTERN, DELIVERY_PATTERN, FIELD_PATTERN, QUALITY_PATTERN, ROLE_PATTERN } from './vocabulary';
 import { parseYoutubeChannelPage } from './youtubeFallback';
@@ -108,23 +109,30 @@ export function parseRssResponse(source: SourceRecord, body: string, maxEntries 
   const entries = parsed.feed?.entry ?? parsed.rss?.channel?.item ?? parsed.channel?.item ?? [];
   const list = Array.isArray(entries) ? entries : [entries];
   return list.slice(0, maxEntries).flatMap((entry) => {
-    const link = readFeedLink(entry?.link, source.homepage);
-    const title = cleanText(String(entry?.title ?? ''));
-    const rawSummary = cleanText(String(
-      entry?.summary ?? entry?.description ?? entry?.['content:encoded']
-      ?? entry?.['media:group']?.['media:description'] ?? ''
-    ));
+    const guid = feedText(entry?.guid ?? entry?.id);
+    let link = readFeedLink(entry?.link, source.homepage);
+    // Changelog feeds point every entry at the same page; the guid's #anchor is what tells them apart.
+    if (link && source.anchoredEntries && !link.includes('#') && guid.includes('#')) link = `${link}#${guid.split('#').pop()}`;
+    const summaryHtml = feedText(
+      entry?.summary ?? entry?.description ?? entry?.['content:encoded'] ?? entry?.content
+      ?? entry?.['media:group']?.['media:description']
+    );
+    const rawSummary = cleanText(summaryHtml);
+    let title = cleanText(feedText(entry?.title));
+    if (source.anchoredEntries && isDateHeading(title)) title = firstSentence(summaryHtml) || title;
     const tags = extractFeedTags(entry?.category);
     const haystack = `${title} ${rawSummary} ${tags.join(' ')}`;
     if (!link || !title) return [];
     // includeTerms are applied once, by the Hard Gate, so out-of-scope items are recorded as rejected candidates.
     if (!AI_PATTERN.test(haystack) && !ROLE_PATTERN.test(haystack) && source.kind !== 'report') return [];
-    if (source.kind === 'community' && !passesCommunityGate(title, haystack)) return [];
+    // The strict pre-filter is for individual community posts (Qiita, Zenn, DevelopersIO). Company
+    // engineering blogs in the japan-enterprise stream go to the Hard Gate and semantic review instead.
+    if (source.kind === 'community' && collectionStreamFor(source) === 'field-note' && !passesCommunityGate(title, haystack)) return [];
     if (source.id === 'yahoo-japan-it' && !(AI_PATTERN.test(title) && FIELD_PATTERN.test(haystack) && (DELIVERY_PATTERN.test(haystack) || QUALITY_PATTERN.test(haystack)))) return [];
     const signalType = inferSignalType(haystack);
     const location = inferLocation(haystack);
     return [{
-      externalItemId: String(entry?.guid?.['#text'] ?? entry?.guid ?? entry?.id ?? link),
+      externalItemId: guid || link,
       url: link,
       title,
       summary: rawSummary.slice(0, 300) || `${source.name}が公開したAI導入・運用に関する更新です。`,
@@ -142,7 +150,7 @@ export async function parseHtmlResponse(source: SourceRecord, body: string): Pro
   if (source.parseMode === 'page') return parseSingleCareerPage(source, body);
   const candidates: DiscoveredItem[] = [];
   let active: { url: string; title: string } | undefined;
-  const rewriter = new HTMLRewriter().on('main a[href]', {
+  const rewriter = new HTMLRewriter().on(source.linkSelector ?? 'main a[href]', {
     element(element) {
       const href = element.getAttribute('href');
       if (!href) return;
@@ -170,7 +178,9 @@ export async function parseHtmlResponse(source: SourceRecord, body: string): Pro
     text(text) { if (active) active.title += text.text; }
   });
   await rewriter.transform(new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8' } })).arrayBuffer();
-  return candidates.slice(0, 50);
+  // Listing pages often link the same story twice (image and headline, or a carousel and a grid).
+  const seen = new Set<string>();
+  return candidates.filter((item) => !seen.has(item.url) && seen.add(item.url)).slice(0, 50);
 }
 
 async function parseSingleCareerPage(source: SourceRecord, body: string): Promise<DiscoveredItem[]> {
@@ -265,6 +275,38 @@ export function cleanText(value: string): string {
     .replace(/&(?:amp;)?quot;/g, '"').replace(/&#0?39;|&apos;/g, "'")
     .replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ')
     .replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Text of a parsed feed field. Atom elements with attributes (`<content type="html">`, `<title type="text">`,
+ * `<guid isPermaLink="false">`) come back from the XML parser as objects holding their text in `#text`.
+ */
+function feedText(value: unknown): string {
+  if (value === undefined || value === null) return '';
+  if (typeof value === 'string' || typeof value === 'number') return String(value);
+  if (Array.isArray(value)) return feedText(value[0]);
+  if (typeof value === 'object') return feedText((value as Record<string, unknown>)['#text']);
+  return '';
+}
+
+const MONTH_DATE = String.raw`(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4}`;
+const DATE_HEADING = new RegExp(String.raw`^(?:.*\s[—–-]\s*)?${MONTH_DATE}$`, 'i');
+
+/** "March 16, 2026" or "Claude Platform release notes — December 16, 2026": a heading that names no change. */
+function isDateHeading(title: string): boolean {
+  return DATE_HEADING.test(title.trim());
+}
+
+/**
+ * First sentence of an entry body, skipping a leading section label such as <h3>Feature</h3>. When the
+ * body starts with a block (a paragraph, list item or sub-heading), only that block is read, so a bold
+ * lead-in like <p><strong>Agent Gateway token policies</strong></p> becomes the title on its own.
+ */
+function firstSentence(html: string): string {
+  const body = html.replace(/^\s*<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/i, '');
+  const block = body.match(/^\s*(?:<(?:ul|ol|div)[^>]*>\s*)*<(p|li|h[1-6])[^>]*>([\s\S]*?)<\/\1>/i)?.[2] ?? body;
+  const sentence = cleanText(block).split(/(?<=[.!?。])\s+/)[0] ?? '';
+  return sentence.length > 140 ? `${sentence.slice(0, 139).trimEnd()}…` : sentence;
 }
 
 function readFeedLink(rawLink: unknown, baseUrl: string): string | undefined {

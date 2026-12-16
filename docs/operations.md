@@ -43,6 +43,9 @@ backfill は Source とページごとに message を分割します。URL の�
 1. `worker/sourceRegistry.ts` に Source を追加する。
 2. RSS / API / HTML の公開面、robots.txt、利用条件、取得頻度を確認する。
 3. `kind`、`contentType`、`stream`、`semanticPolicy`、`dailyItemCap` を設定する。
+   - 公式 RSS / Atom があればページ解析より優先する。ページ解析は見出しリンクしか取れず、Hard Gate がほぼ全件を除外しやすい。
+   - 1ページの changelog を節ごとに配信する feed（全項目が同じ URL で `#anchor` だけが違う）は `anchoredEntries: true` にする。付けないと URL 正規化で項目が1記事に潰れる。
+   - `<main>` のない一覧ページは `linkSelector` で記事リンクを指定する（既定は `main a[href]`）。
 4. 担当する `chapters` を明示する。単一の公式専門ページは必要に応じて `fixedChapter` を使う。
 5. `includeTerms` / `excludeTerms` と `minScore` で Source 固有の範囲を狭める。
 6. テストを実行し、24章の最低 Source 数を壊していないことを確認する。

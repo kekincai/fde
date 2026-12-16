@@ -800,6 +800,8 @@ async function readSources(env: Env, sourceIds?: string[], force = false): Promi
           includeTerms: registrySource?.includeTerms,
           excludeTerms: registrySource?.excludeTerms,
           fixedChapter: registrySource?.fixedChapter,
+          linkSelector: registrySource?.linkSelector,
+          anchoredEntries: registrySource?.anchoredEntries,
           priority: source.priority,
           pollIntervalMinutes: source.poll_interval_minutes,
           etag: source.etag ?? undefined,
@@ -813,6 +815,11 @@ async function readSources(env: Env, sourceIds?: string[], force = false): Promi
   }
 }
 
+// A cache validator belongs to the URL it came from: the sync drops it when a source's fetch surface
+// moves, or the new feed could answer 304 to the old page's ETag / Last-Modified.
+const SAME_SURFACE = `sources.homepage IS excluded.homepage AND sources.feed_url IS excluded.feed_url
+  AND sources.api_url IS excluded.api_url AND sources.fetch_mode IS excluded.fetch_mode`;
+
 async function syncSourceRegistry(env: Env): Promise<void> {
   const statements = sourceRegistry.map((source) => env.DB.prepare(
     `INSERT INTO sources
@@ -822,6 +829,8 @@ async function syncSourceRegistry(env: Env): Promise<void> {
        collection_stream, semantic_policy, daily_item_cap, chapter_targets)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '5', ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
+       etag = CASE WHEN ${SAME_SURFACE} THEN sources.etag ELSE NULL END,
+       last_modified = CASE WHEN ${SAME_SURFACE} THEN sources.last_modified ELSE NULL END,
        name = excluded.name, homepage = excluded.homepage, feed_url = excluded.feed_url,
        api_url = excluded.api_url, fetch_mode = excluded.fetch_mode, language = excluded.language,
        country = excluded.country, source_kind = excluded.source_kind,
@@ -1083,7 +1092,7 @@ async function ingestSource(env: Env, source: SourceRecord, options: IngestOptio
     // Hash everything first so already-known items are found with a few queries, not one per item.
     const prepared: PreparedItem[] = [];
     for (const item of result.items) {
-      const canonicalUrl = normalizeUrl(item.url);
+      const canonicalUrl = normalizeUrl(item.url, source.anchoredEntries);
       if (!canonicalUrl || item.title.length < 4) continue;
       const contentHash = await sha256(`${item.title}\n${item.summary}\n${item.tags.join(' ')}`);
       prepared.push({ item, canonicalUrl, contentHash, candidateId: await sha256(`${source.id}\n${canonicalUrl}\n${contentHash}`) });
@@ -1649,11 +1658,12 @@ function parseRetryAfter(value: string | null): number | undefined {
 
 
 
-function normalizeUrl(value: string): string | undefined {
+/** keepAnchor: the #fragment is the entry's identity (a section of one changelog page), not decoration. */
+function normalizeUrl(value: string, keepAnchor = false): string | undefined {
   try {
     const url = new URL(value);
     ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'source'].forEach((key) => url.searchParams.delete(key));
-    url.hash = '';
+    if (!keepAnchor) url.hash = '';
     return url.toString().replace(/\/$/, '');
   } catch { return undefined; }
 }
