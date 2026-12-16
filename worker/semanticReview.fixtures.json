@@ -1,0 +1,218 @@
+[
+  {
+    "sourceId": "anthropic-release-notes",
+    "item": {
+      "title": "Claude Managed Agents on Amazon Bedrock",
+      "summary": "Claude Platform Release Notesの公式ページで確認された更新です。",
+      "tags": [
+        "agents"
+      ],
+      "url": "https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/authentication#claude-managed-agents-on-amazon-bedrock"
+    },
+    "response": {
+      "veto": {
+        "consumerOrEntertainment": false,
+        "rankingMarketOrDeal": false,
+        "benchmarkOnly": false
+      },
+      "review": {
+        "evidenceJa": "Claude Platform Release Notesの公式ページで確認された更新",
+        "decision": "publish",
+        "confidence": 0.9,
+        "whyItMattersJa": "Claude Platformの利用者は、Amazon Bedrock上のClaude Managed Agentsを利用できるようになったため、クラウド上のAIエージェントの選択肢が広がり、より柔軟なデプロイが可能になる。",
+        "corePillar": "Customer",
+        "topics": [
+          "AI",
+          "エージェント",
+          "クラウド"
+        ],
+        "signalType": "official-change",
+        "relevanceScore": 0.8,
+        "actionabilityScore": 0.7,
+        "clientFitScore": 0.6,
+        "recommendedActionJa": "Claude Platformの利用者は、Amazon Bedrock上のClaude Managed Agentsの利用方法を確認することを検討する。"
+      }
+    },
+    "expected": "publish"
+  },
+  {
+    "sourceId": "anthropic-release-notes",
+    "item": {
+      "title": "Async tools in Claude Managed Agents",
+      "summary": "Claude Platform Release Notesの公式ページで確認された更新です。",
+      "tags": [
+        "agents"
+      ],
+      "url": "https://platform.claude.com/docs/en/managed-agents/async-tools"
+    },
+    "response": {
+      "veto": {
+        "consumerOrEntertainment": false,
+        "rankingMarketOrDeal": false,
+        "benchmarkOnly": false
+      },
+      "review": {
+        "evidenceJa": "Async tools in Claude Managed Agents",
+        "decision": "publish",
+        "confidence": 0.9,
+        "whyItMattersJa": "Claude PlatformのManaged AgentsでAsync toolsが導入されたことで、FDEは顧客のシステム設計や実装の負荷が軽減される",
+        "corePillar": "Customer",
+        "topics": [
+          "AI",
+          "FDE",
+          "Claude Platform"
+        ],
+        "signalType": "official-change",
+        "relevanceScore": 0.8,
+        "actionabilityScore": 0.7,
+        "clientFitScore": 0.9,
+        "recommendedActionJa": "FDEはClaude PlatformのManaged AgentsのAsync toolsの詳細を確認し、顧客のシステムに適切に導入するための戦略を検討する"
+      }
+    },
+    "expected": "publish"
+  },
+  {
+    "sourceId": "anthropic-release-notes",
+    "item": {
+      "title": "Classify Claude Enterprise usage and cost with project tags",
+      "summary": "Claude Platform Release Notesの公式ページで確認された更新です。",
+      "tags": [],
+      "url": "https://platform.claude.com/docs/en/manage-claude/project-tags"
+    },
+    "response": {
+      "veto": {
+        "consumerOrEntertainment": false,
+        "rankingMarketOrDeal": false,
+        "benchmarkOnly": false
+      },
+      "review": {
+        "evidenceJa": "Claude Platform Release Notesの公式ページで確認された更新",
+        "decision": "publish",
+        "confidence": 0.8,
+        "whyItMattersJa": "Claude Platformの使用とコストをプロジェクトタグで分類することで、企業はより詳細なコスト管理と使用状況を把握できるようになる。",
+        "corePillar": "Customer",
+        "topics": [
+          "AI",
+          "Claude Platform"
+        ],
+        "signalType": "official-change",
+        "relevanceScore": 0.9,
+        "actionabilityScore": 0.8,
+        "clientFitScore": 0.7,
+        "recommendedActionJa": "Claude Platformの使用とコストをプロジェクトタグで分類する方法を確認すること"
+      }
+    },
+    "expected": "publish"
+  },
+  {
+    "sourceId": "itmedia-ai",
+    "item": {
+      "title": "OpenAI、AIエージェントが代わりに支払う「ChatGPT Wallet」 カード番号は渡さず、購入ごとに生体認証",
+      "summary": "OpenAIは、AIエージェント「dot」による決済機能「ChatGPT Wallet」を発表した。実際のカード情報を店舗に渡さず、購入ごとに生体認証を求める仕組みで安全性を確保する。米国のChatGPT Pro加入者向けに提供を開始した。将来は事前承認に基づく自律決済にも対応する計画。",
+      "tags": [],
+      "url": "https://www.itmedia.co.jp/news/article/2611/16/2000003208/"
+    },
+    "response": {
+      "veto": {
+        "consumerOrEntertainment": true,
+        "rankingMarketOrDeal": false,
+        "benchmarkOnly": false
+      },
+      "review": {
+        "evidenceJa": "ChatGPT Wallet",
+        "decision": "reject",
+        "confidence": 1,
+        "whyItMattersJa": "この機能によって、企業の AI 導入・運用の設計や判断の安全性とセキュリティの考慮が強化される。",
+        "corePillar": "Customer",
+        "topics": [
+          "AI",
+          "セキュリティ",
+          "決済"
+        ],
+        "signalType": "production-pattern",
+        "relevanceScore": 0.8,
+        "actionabilityScore": 0.6,
+        "clientFitScore": 0.4,
+        "recommendedActionJa": "この機能を導入する際に、安全性とセキュリティの考慮をしっかりと行うことを確認すること。"
+      }
+    },
+    "expected": "reject"
+  },
+  {
+    "sourceId": "google-cloud",
+    "item": {
+      "title": "Google Cloud is a Leader in the 2026 Gartner Magic Quadrant for AI Application Development Platforms",
+      "summary": "For the third time in a row, Google Cloud is recognized as a Leader in the 2026 Gartner Magic Quadrant for AI Application Development Platforms , positioned highest overall on the Ability to Execute axis. 1 These days, it’s very clear to us that organizations are looking for AI to handle actual day-",
+      "tags": [
+        "AI & Machine Learning",
+        "evaluation",
+        "production",
+        "security",
+        "governance",
+        "agents"
+      ],
+      "url": "https://cloud.google.com/blog/products/ai-machine-learning/google-cloud-is-a-leader-in-the-2026-gartner-magic-quadrant/"
+    },
+    "response": {
+      "veto": {
+        "consumerOrEntertainment": false,
+        "rankingMarketOrDeal": true,
+        "benchmarkOnly": false
+      },
+      "review": {
+        "evidenceJa": "Google Cloud は 3 回連続で AI Application Development Platforms の Gartner Magic Quadrant のリーダーに選ばれました。",
+        "decision": "publish",
+        "confidence": 0.9,
+        "whyItMattersJa": "これによって、Google Cloud の AI アプリケーション開発プラットフォームの実行可能性が高く評価され、企業の AI 導入・運用の設計や判断が変わる。",
+        "corePillar": "Govern",
+        "topics": [
+          "AI & Machine Learning",
+          "evaluation",
+          "production",
+          "security",
+          "governance"
+        ],
+        "signalType": "企業向けの AI 製品、API、エージェント基盤、クラウド機能の提供開始や変更",
+        "relevanceScore": 0.8,
+        "actionabilityScore": 0.7,
+        "clientFitScore": 0.6,
+        "recommendedActionJa": "Google Cloud の AI アプリケーション開発プラットフォームの機能やサービスを確認すること。"
+      }
+    },
+    "expected": "reject"
+  },
+  {
+    "sourceId": "itmedia-ai",
+    "item": {
+      "title": "OpenAI、「Images 2.6」発表 生成速度50％向上、GIFアニメの生成も可能に",
+      "summary": "OpenAIは、画像生成AIの新版「ChatGPT Images 2.6」を発表した。画像生成速度の向上や編集精度の改善に加え、新たにGIFアニメーション作成機能や、保存した写真を別チャットで再利用できる機能を追加した。開発者向けには2種類のAPIモデルを提供し、電子透かし技術の導入など安全対策も強化している。",
+      "tags": [],
+      "url": "https://www.itmedia.co.jp/news/article/2611/05/2000002894/"
+    },
+    "response": {
+      "veto": {
+        "consumerOrEntertainment": true,
+        "rankingMarketOrDeal": false,
+        "benchmarkOnly": false
+      },
+      "review": {
+        "evidenceJa": "画像生成速度の向上や編集精度の改善に加え、新たにGIFアニメーション作成機能や、保存した写真を別チャットで再利用できる機能を追加した。",
+        "decision": "publish",
+        "confidence": 0.9,
+        "whyItMattersJa": "この新版の機能により、企業の AI 導入・運用の設計では、画像生成の速度と精度を考慮し、GIFアニメーションの生成も可能になるため、ビジュアルコンテンツの生成に利用できるようになる。",
+        "corePillar": "Govern",
+        "topics": [
+          "AI",
+          "OpenAI",
+          "ChatGPT Images 2.6"
+        ],
+        "signalType": "new-feature",
+        "relevanceScore": 0.8,
+        "actionabilityScore": 0.7,
+        "clientFitScore": 0.6,
+        "recommendedActionJa": "OpenAIの新版「ChatGPT Images 2.6」を利用した際の画像生成の速度と精度の向上を確認し、GIFアニメーションの生成機能を活用する方法を検討すること。"
+      }
+    },
+    "expected": "reject"
+  }
+]

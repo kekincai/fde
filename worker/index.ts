@@ -1072,6 +1072,80 @@ async function runInBatches(env: Env, statements: D1PreparedStatement[]): Promis
   for (const part of chunks(statements, 50)) await env.DB.batch(part);
 }
 
+type CandidateRun = {
+  semanticBudget: number;
+  unique: number;
+  hardRejected: number;
+  semanticReviewed: number;
+  semanticRejected: number;
+  published: number;
+  duplicates: number;
+  aiErrors: number;
+};
+
+/** Gates, reviews and publishes or records one candidate that has no final verdict yet. */
+async function processCandidate(env: Env, source: SourceRecord, candidate: PreparedItem, run: CandidateRun): Promise<void> {
+  const { item, canonicalUrl, contentHash } = candidate;
+  if (isBeforePublicBaseline(item.publishedAt)) {
+    run.hardRejected += 1;
+    const gate = evaluateCandidate(source, item);
+    await recordCandidate(env, source, candidate,
+      { ...gate, decision: 'reject', reasons: [...gate.reasons, 'published before the public baseline'] }, undefined, 'rejected');
+    return;
+  }
+  const gate = evaluateCandidate(source, item);
+  if (gate.decision === 'reject' || gate.score < source.minScore) {
+    run.hardRejected += 1;
+    await recordCandidate(env, source, candidate, gate, undefined, 'rejected');
+    return;
+  }
+  const existing = await env.DB.prepare(
+    'SELECT id, content_hash, time_confidence, status FROM articles WHERE canonical_url = ?'
+  ).bind(canonicalUrl).first<{ id: string; content_hash: string | null; time_confidence: number | null; status: string }>();
+  // Suppressed and archived articles were taken down on purpose (migrations 0014/0015/0021).
+  // A changed title or summary must not bring them back; restoring one is a migration's job.
+  if (existing && (existing.status === 'suppressed' || existing.status === 'archived')) {
+    run.duplicates += 1;
+    await recordCandidate(env, source, candidate,
+      { ...gate, decision: 'reject', reasons: [...gate.reasons, `article is ${existing.status}`] }, undefined, 'rejected');
+    return;
+  }
+  // Fallback surfaces (e.g. the YouTube channel page when RSS fails) produce a template summary
+  // and an approximate date. Their content hash differs from the RSS copy, so without this check
+  // they would overwrite the real description and exact timestamp of an already published article.
+  if (existing && Number(existing.time_confidence ?? 0) > itemTimeConfidence(source, item)) {
+    run.duplicates += 1;
+    await recordCandidate(env, source, candidate, gate, undefined, 'published', existing.id);
+    return;
+  }
+  let semantic: SemanticDecision | undefined;
+  if ((source.semanticPolicy ?? 'required') === 'required') {
+    if (run.semanticBudget <= 0) {
+      await recordCandidate(env, source, candidate, gate, undefined, 'pending');
+      return;
+    }
+    run.semanticBudget -= 1;
+    run.semanticReviewed += 1;
+    try {
+      semantic = await reviewWithWorkersAI(env.AI, source, item);
+    } catch (error) {
+      run.aiErrors += 1;
+      console.error('semantic review failed', source.id, errorMessage(error));
+      await recordCandidate(env, source, candidate, gate, undefined, 'pending');
+      return;
+    }
+    // The verdict is final (publish or reject, confidence already applied), so nothing parks here.
+    if (semantic.decision !== 'publish') {
+      run.semanticRejected += 1;
+      await recordCandidate(env, source, candidate, gate, semantic, 'rejected');
+      return;
+    }
+  }
+  if (await publishArticle(env, source, candidate, gate, semantic, existing?.id)) run.published += 1;
+  if (!existing || existing.content_hash !== contentHash) run.unique += 1;
+  else run.duplicates += 1;
+}
+
 async function ingestSource(env: Env, source: SourceRecord, options: IngestOptions): Promise<{ discovered: number; unique: number }> {
   const startedAt = new Date().toISOString();
   const runId = crypto.randomUUID();
@@ -1080,14 +1154,10 @@ async function ingestSource(env: Env, source: SourceRecord, options: IngestOptio
     const previousQuality = await env.DB.prepare(
       `SELECT semantic_reviewed_count FROM source_quality_daily WHERE source_id = ? AND day = ?`
     ).bind(source.id, jstDay()).first<{ semantic_reviewed_count: number }>();
-    let semanticBudget = Math.max(0, (source.dailyItemCap ?? 20) - Number(previousQuality?.semantic_reviewed_count ?? 0));
-    let unique = 0;
-    let hardRejected = 0;
-    let semanticReviewed = 0;
-    let semanticRejected = 0;
-    let published = 0;
-    let duplicates = 0;
-    let aiErrors = 0;
+    const run: CandidateRun = {
+      semanticBudget: Math.max(0, (source.dailyItemCap ?? 20) - Number(previousQuality?.semantic_reviewed_count ?? 0)),
+      unique: 0, hardRejected: 0, semanticReviewed: 0, semanticRejected: 0, published: 0, duplicates: 0, aiErrors: 0
+    };
 
     // Hash everything first so already-known items are found with a few queries, not one per item.
     const prepared: PreparedItem[] = [];
@@ -1102,12 +1172,12 @@ async function ingestSource(env: Env, source: SourceRecord, options: IngestOptio
     const timeUpdates: D1PreparedStatement[] = [];
 
     for (const candidate of prepared) {
-      const { item, canonicalUrl, contentHash } = candidate;
+      const { item } = candidate;
       const prior = known.get(candidate.candidateId);
-      // A pending row whose semantic_decision is no longer 'pending' already has an AI verdict
-      // (review, or publish below the confidence gate). The same content would get the same
-      // verdict at temperature 0, so only budget/AI-error pendings are retried. Requeue migrations
-      // reset semantic_decision to 'pending' to force a new review.
+      // A pending row whose semantic_decision is no longer 'pending' holds a verdict from the earlier
+      // prompt that could answer 'review'; the current review always publishes or rejects. Only
+      // budget/AI-error pendings are retried. Requeue migrations reset semantic_decision to
+      // 'pending' to force a new review (see the parked-candidate pass below).
       const alreadyReviewed = prior?.status === 'pending' && prior.semantic_decision !== 'pending';
       if (prior && (prior.status === 'published' || prior.status === 'rejected' || alreadyReviewed)) {
         if (prior.status === 'published' && prior.published_article_id && item.timeConfidence !== undefined) {
@@ -1120,67 +1190,30 @@ async function ingestSource(env: Env, source: SourceRecord, options: IngestOptio
           ).bind(item.publishedAt, item.publishedAt, item.publishedAt, new Date().toISOString(), item.timeConfidence,
             prior.published_article_id, item.timeConfidence, item.publishedAt, item.timeConfidence));
         }
-        duplicates += 1;
+        run.duplicates += 1;
         seenAgain.push(candidate.candidateId);
         continue;
       }
-      if (isBeforePublicBaseline(item.publishedAt)) {
-        hardRejected += 1;
-        const gate = evaluateCandidate(source, item);
-        await recordCandidate(env, source, candidate,
-          { ...gate, decision: 'reject', reasons: [...gate.reasons, 'published before the public baseline'] }, undefined, 'rejected');
-        continue;
+      await processCandidate(env, source, candidate, run);
+    }
+
+    // Candidates parked earlier (no review budget left, a Workers AI error, or reset by a requeue
+    // migration) are reviewed again from their stored payload with the budget left today. They no
+    // longer depend on the item still being in the feed, which most parked items have left.
+    if ((source.semanticPolicy ?? 'required') === 'required' && run.semanticBudget > 0) {
+      const inThisFetch = new Set(prepared.map((entry) => entry.candidateId));
+      const parked = await env.DB.prepare(
+        `SELECT id, canonical_url, content_hash, payload FROM ingest_candidates
+         WHERE source_id = ? AND status = 'pending' AND semantic_decision = 'pending'
+         ORDER BY last_seen_at DESC LIMIT ?`
+      ).bind(source.id, run.semanticBudget + inThisFetch.size).all<{ id: string; canonical_url: string; content_hash: string; payload: string }>();
+      for (const row of parked.results) {
+        if (run.semanticBudget <= 0) break;
+        if (inThisFetch.has(row.id)) continue;
+        let item: DiscoveredItem;
+        try { item = JSON.parse(row.payload) as DiscoveredItem; } catch { continue; }
+        await processCandidate(env, source, { item, canonicalUrl: row.canonical_url, contentHash: row.content_hash, candidateId: row.id }, run);
       }
-      const gate = evaluateCandidate(source, item);
-      if (gate.decision === 'reject' || gate.score < source.minScore) {
-        hardRejected += 1;
-        await recordCandidate(env, source, candidate, gate, undefined, 'rejected');
-        continue;
-      }
-      const existing = await env.DB.prepare(
-        'SELECT id, content_hash, time_confidence, status FROM articles WHERE canonical_url = ?'
-      ).bind(canonicalUrl).first<{ id: string; content_hash: string | null; time_confidence: number | null; status: string }>();
-      // Suppressed and archived articles were taken down on purpose (migrations 0014/0015/0021).
-      // A changed title or summary must not bring them back; restoring one is a migration's job.
-      if (existing && (existing.status === 'suppressed' || existing.status === 'archived')) {
-        duplicates += 1;
-        await recordCandidate(env, source, candidate,
-          { ...gate, decision: 'reject', reasons: [...gate.reasons, `article is ${existing.status}`] }, undefined, 'rejected');
-        continue;
-      }
-      // Fallback surfaces (e.g. the YouTube channel page when RSS fails) produce a template summary
-      // and an approximate date. Their content hash differs from the RSS copy, so without this check
-      // they would overwrite the real description and exact timestamp of an already published article.
-      if (existing && Number(existing.time_confidence ?? 0) > itemTimeConfidence(source, item)) {
-        duplicates += 1;
-        await recordCandidate(env, source, candidate, gate, undefined, 'published', existing.id);
-        continue;
-      }
-      let semantic: SemanticDecision | undefined;
-      if ((source.semanticPolicy ?? 'required') === 'required') {
-        if (semanticBudget <= 0) {
-          await recordCandidate(env, source, candidate, gate, undefined, 'pending');
-          continue;
-        }
-        semanticBudget -= 1;
-        semanticReviewed += 1;
-        try {
-          semantic = await reviewWithWorkersAI(env.AI, source, item);
-        } catch (error) {
-          aiErrors += 1;
-          console.error('semantic review failed', source.id, errorMessage(error));
-          await recordCandidate(env, source, candidate, gate, undefined, 'pending');
-          continue;
-        }
-        if (semantic.decision !== 'publish' || semantic.confidence < 0.62) {
-          if (semantic.decision === 'reject') semanticRejected += 1;
-          await recordCandidate(env, source, candidate, gate, semantic, semantic.decision === 'reject' ? 'rejected' : 'pending');
-          continue;
-        }
-      }
-      if (await publishArticle(env, source, candidate, gate, semantic, existing?.id)) published += 1;
-      if (!existing || existing.content_hash !== contentHash) unique += 1;
-      else duplicates += 1;
     }
 
     await runInBatches(env, timeUpdates);
@@ -1190,15 +1223,15 @@ async function ingestSource(env: Env, source: SourceRecord, options: IngestOptio
       ).bind(...part).run();
     }
     await recordSourceQuality(env, source.id, {
-      discovered: result.items.length, hardRejected, semanticReviewed, semanticRejected,
-      published, duplicates, aiErrors
+      discovered: result.items.length, hardRejected: run.hardRejected, semanticReviewed: run.semanticReviewed,
+      semanticRejected: run.semanticRejected, published: run.published, duplicates: run.duplicates, aiErrors: run.aiErrors
     });
     await env.DB.prepare(
       `INSERT INTO fetch_runs
        (id, source_id, status, discovered_count, unique_count, started_at, finished_at, ingest_mode, backfill_page, since_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
-      runId, source.id, result.meta.notModified ? 'not_modified' : 'success', result.items.length, unique,
+      runId, source.id, result.meta.notModified ? 'not_modified' : 'success', result.items.length, run.unique,
       startedAt, new Date().toISOString(), options.mode, options.page ?? null, options.since ?? null
     ).run();
     if (options.mode !== 'backfill') await markSourceSuccess(env, source, result.meta);
@@ -1210,7 +1243,7 @@ async function ingestSource(env: Env, source: SourceRecord, options: IngestOptio
         });
       });
     }
-    return { discovered: result.items.length, unique };
+    return { discovered: result.items.length, unique: run.unique };
   } catch (error) {
     const failure = error as FetchFailure;
     if (options.willRetry?.(failure)) throw error;

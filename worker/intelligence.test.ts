@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { evaluateCandidate, isBeforePublicBaseline, SEMANTIC_REVIEW_POLICY, semanticConfidence } from './intelligence.ts';
-import type { SourceRecord } from './sourceRegistry.ts';
+import { readFileSync } from 'node:fs';
+
+import {
+  echoesPolicy, evaluateCandidate, isBeforePublicBaseline, reviewWithWorkersAI, SEMANTIC_REVIEW_POLICY,
+  SEMANTIC_VETO_POLICY, semanticConfidence, semanticVerdict
+} from './intelligence.ts';
+import { sourceRegistry, type SourceRecord } from './sourceRegistry.ts';
 
 const source: SourceRecord = {
   id: 'test', name: 'Test', homepage: 'https://example.com', fetchMode: 'rss', language: 'ja',
@@ -101,4 +106,69 @@ test('keeps items before the 2026-06-01 JST baseline out, but never drops unread
   assert.equal(isBeforePublicBaseline('2026-09-01T00:00:00.000Z'), false);
   assert.equal(isBeforePublicBaseline(''), false);
   assert.equal(isBeforePublicBaseline('not a date'), false);
+});
+
+const noVeto = { consumerOrEntertainment: false, rankingMarketOrDeal: false, benchmarkOnly: false };
+
+test('the semantic verdict is always final: publish or reject, never review', () => {
+  assert.deepEqual(semanticVerdict('publish', noVeto, 0.9), { decision: 'publish', reason: '' });
+  assert.equal(semanticVerdict('reject', noVeto, 0.9).decision, 'reject');
+  // An unexpected answer from the model (the old prompt's 'review') no longer parks the item.
+  assert.equal(semanticVerdict('review', noVeto, 0.8).decision, 'reject');
+  assert.match(semanticVerdict('publish', noVeto, 0.5).reason, /確信度が低い/);
+  assert.doesNotMatch(SEMANTIC_REVIEW_POLICY, /\breview\b/);
+});
+
+test('a veto overrides a publish verdict and gives an item-specific reason', () => {
+  const verdict = semanticVerdict('publish', { ...noVeto, rankingMarketOrDeal: true }, 0.95);
+  assert.equal(verdict.decision, 'reject');
+  assert.match(verdict.reason, /調査会社の評価/);
+  assert.equal(echoesPolicy(verdict.reason), false);
+});
+
+test('detects explanations that copy the instructions, not article facts', () => {
+  assert.equal(echoesPolicy('企業向けの AI 製品、API、エージェント基盤、クラウド機能の提供開始や変更'), true);
+  assert.equal(echoesPolicy('その事実によって、企業の AI 導入・運用の設計や判断の何が変わるか'), true);
+  assert.equal(echoesPolicy('Claude Managed Agents が Amazon Bedrock で使えるようになり、AWS 上の顧客は既存の IAM で権限を管理できる。'), false);
+  assert.equal(echoesPolicy('Forward Deployed Engineer（FDE）の求人'), false);
+});
+
+// Real Workers AI responses recorded on 2026-12-16 for production candidates that the earlier
+// prompt left pending ('review') or published by mistake. Replayed, so no AI call is made.
+type Fixture = {
+  sourceId: string;
+  item: { title: string; summary: string; tags: string[]; url: string };
+  response: { review: unknown; veto: unknown };
+  expected: 'publish' | 'reject';
+};
+const fixtures = JSON.parse(readFileSync(new URL('./semanticReview.fixtures.json', import.meta.url), 'utf8')) as Fixture[];
+
+for (const fixture of fixtures) {
+  test(`recorded review: ${fixture.expected} "${fixture.item.title.slice(0, 50)}"`, async () => {
+    const recordedAi = {
+      run: async (_model: string, input: { messages: { content: string }[] }) => ({
+        response: input.messages[0].content === SEMANTIC_VETO_POLICY ? fixture.response.veto : fixture.response.review
+      })
+    } as unknown as Ai;
+    const source = sourceRegistry.find((entry) => entry.id === fixture.sourceId);
+    assert.ok(source, fixture.sourceId);
+    const result = await reviewWithWorkersAI(recordedAi, source, fixture.item);
+    assert.equal(result.decision, fixture.expected);
+    assert.equal(echoesPolicy(result.rejectionReason), false);
+    if (result.decision === 'publish') assert.equal(result.rejectionReason, '');
+    else assert.ok(result.rejectionReason.length > 0);
+  });
+}
+
+test('migration 0026 leaves rows rejected by the current review alone', () => {
+  const migration = readFileSync(new URL('../migrations/0026_rereview_old_semantic_verdicts.sql', import.meta.url), 'utf8');
+  const reasons = [
+    semanticVerdict('publish', { ...noVeto, consumerOrEntertainment: true }, 0.9).reason,
+    semanticVerdict('publish', { ...noVeto, rankingMarketOrDeal: true }, 0.9).reason,
+    semanticVerdict('publish', { ...noVeto, benchmarkOnly: true }, 0.9).reason,
+    semanticVerdict('reject', noVeto, 0.9).reason
+  ];
+  for (const reason of reasons) assert.ok(migration.includes(`'${reason}'`), reason);
+  assert.ok(semanticVerdict('publish', noVeto, 0.3).reason.startsWith('判定の確信度が低い'));
+  assert.ok(migration.includes("NOT LIKE '判定の確信度が低い%'"));
 });
