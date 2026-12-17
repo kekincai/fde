@@ -761,7 +761,7 @@ async function readSources(env: Env, sourceIds?: string[], force = false): Promi
   const now = new Date().toISOString();
   try {
     const eligibilityClause = force ? '' : `AND (backoff_until IS NULL OR backoff_until <= ?)
-      AND (last_success_at IS NULL OR datetime(last_success_at, '+' || poll_interval_minutes || ' minutes') <= datetime(?))`;
+      AND (last_success_at IS NULL OR datetime(last_success_at, '+' || poll_interval_minutes || ' minutes', '-${POLL_SLACK_MINUTES} minutes') <= datetime(?))`;
     const ids = sourceIds?.length ? sourceIds.slice(0, 90) : [];
     const idClause = ids.length ? `AND id IN (${ids.map(() => '?').join(', ')})` : '';
     const result = await env.DB.prepare(
@@ -1072,8 +1072,23 @@ async function runInBatches(env: Env, statements: D1PreparedStatement[]): Promis
   for (const part of chunks(statements, 50)) await env.DB.batch(part);
 }
 
+/**
+ * Reviews one source run may make after its daily cap (dailyItemCap) is used up. The daily cap
+ * alone drained the backlog at about 20 per source per day and only in the first run after JST
+ * midnight; this keeps every run working. One run is at most cap + this many reviews (two Workers
+ * AI calls each), which stays well inside a queue consumer's subrequest and wall-time limits.
+ */
+const BACKLOG_REVIEWS_PER_RUN = 40;
+
+/**
+ * The dispatch cron fires every six hours on the minute and a source finishes some seconds later,
+ * so a source polled every 360 minutes was never due at the next tick and ran every 12 hours.
+ */
+const POLL_SLACK_MINUTES = 10;
+
 type CandidateRun = {
   semanticBudget: number;
+  backlogBudget: number;
   unique: number;
   hardRejected: number;
   semanticReviewed: number;
@@ -1120,11 +1135,12 @@ async function processCandidate(env: Env, source: SourceRecord, candidate: Prepa
   }
   let semantic: SemanticDecision | undefined;
   if ((source.semanticPolicy ?? 'required') === 'required') {
-    if (run.semanticBudget <= 0) {
+    if (run.semanticBudget > 0) run.semanticBudget -= 1;
+    else if (run.backlogBudget > 0) run.backlogBudget -= 1;
+    else {
       await recordCandidate(env, source, candidate, gate, undefined, 'pending');
       return;
     }
-    run.semanticBudget -= 1;
     run.semanticReviewed += 1;
     try {
       semantic = await reviewWithWorkersAI(env.AI, source, item);
@@ -1156,6 +1172,7 @@ async function ingestSource(env: Env, source: SourceRecord, options: IngestOptio
     ).bind(source.id, jstDay()).first<{ semantic_reviewed_count: number }>();
     const run: CandidateRun = {
       semanticBudget: Math.max(0, (source.dailyItemCap ?? 20) - Number(previousQuality?.semantic_reviewed_count ?? 0)),
+      backlogBudget: BACKLOG_REVIEWS_PER_RUN,
       unique: 0, hardRejected: 0, semanticReviewed: 0, semanticRejected: 0, published: 0, duplicates: 0, aiErrors: 0
     };
 
@@ -1198,17 +1215,19 @@ async function ingestSource(env: Env, source: SourceRecord, options: IngestOptio
     }
 
     // Candidates parked earlier (no review budget left, a Workers AI error, or reset by a requeue
-    // migration) are reviewed again from their stored payload with the budget left today. They no
-    // longer depend on the item still being in the feed, which most parked items have left.
-    if ((source.semanticPolicy ?? 'required') === 'required' && run.semanticBudget > 0) {
+    // migration) are reviewed again from their stored payload with what is left of today's cap plus
+    // this run's backlog budget. They no longer depend on the item still being in the feed, which
+    // most parked items have left.
+    const reviewsLeft = () => run.semanticBudget + run.backlogBudget;
+    if ((source.semanticPolicy ?? 'required') === 'required' && reviewsLeft() > 0) {
       const inThisFetch = new Set(prepared.map((entry) => entry.candidateId));
       const parked = await env.DB.prepare(
         `SELECT id, canonical_url, content_hash, payload FROM ingest_candidates
          WHERE source_id = ? AND status = 'pending' AND semantic_decision = 'pending'
          ORDER BY last_seen_at DESC LIMIT ?`
-      ).bind(source.id, run.semanticBudget + inThisFetch.size).all<{ id: string; canonical_url: string; content_hash: string; payload: string }>();
+      ).bind(source.id, reviewsLeft() + inThisFetch.size).all<{ id: string; canonical_url: string; content_hash: string; payload: string }>();
       for (const row of parked.results) {
-        if (run.semanticBudget <= 0) break;
+        if (reviewsLeft() <= 0) break;
         if (inThisFetch.has(row.id)) continue;
         let item: DiscoveredItem;
         try { item = JSON.parse(row.payload) as DiscoveredItem; } catch { continue; }

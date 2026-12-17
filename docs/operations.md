@@ -153,7 +153,7 @@ Workers Logs の構造化 event `ingest_source_manual_review`、`ingest_batch_re
 
 - HTML が JavaScript 描画のみの Source は0件になることがある。可能なら公式 RSS / API を優先する。
 - 公式 Feed が直近記事しか提供しない場合、それ以前を完全に backfill できない。
-- Workers AI の日次上限を守るため、Source ごとに `dailyItemCap` を持つ。
+- Workers AI の日次上限を守るため、Source ごとに `dailyItemCap` を持つ。使い切ったあとは1回の実行につき追加40件（`BACKLOG_REVIEWS_PER_RUN`）まで審査する。
 - 日本語要約は Source の公開情報と自動抽出を使い、過去記事を人手で一件ずつ再要約しない。
 - 同じ出来事を別 URL で報じた記事を1本に束ねる仕組みはまだない。
 - R2 fallback はコード上対応しているが、現在の本番 binding では有効化していない。

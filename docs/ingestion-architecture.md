@@ -132,7 +132,7 @@ flowchart LR
 
 ### 費用と過負荷の制御
 
-各 Source は `dailyItemCap`（既定20、JST の1日単位）を持ち、その日の `semantic_reviewed_count` を差し引いて Workers AI の残り枠を計算します。上限はストリーム単位ではなく Source ごとです。
+各 Source は `dailyItemCap`（既定20、JST の1日単位）を持ち、その日の `semantic_reviewed_count` を差し引いて Workers AI の残り枠を計算します。日次枠を使い切ったあとも、1回の実行ごとに追加で40件（`BACKLOG_REVIEWS_PER_RUN`）まで審査します。この追加枠は新着と、過去に `pending` で残った候補（新しい順）の両方に使われます。上限はストリーム単位ではなく Source ごとです。
 
 - 枠を超えた候補は捨てずに `pending` へ残し、次回に審査します。
 - AI が `review`（または確度不足の `publish`）と判定した `pending` は、内容が変わらない限り再審査しません。
