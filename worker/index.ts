@@ -36,6 +36,7 @@ import {
   youtubeFeedRetryUrl
 } from './fetchPolicy';
 import { BodyTooLargeError, consumeRequestLimit, hasConfiguredBearerToken, isPublicAnalyticsEvent, readLimitedText } from './securityControls';
+import { readSnapshot } from './snapshot';
 import { chaptersFor, collectionStreamFor, sourceRegistry, type ContentType, type FdePillar, type SourceKind, type SourceRecord } from './sourceRegistry';
 import { evaluateCandidate, isBeforePublicBaseline, PUBLIC_BASELINE, reviewWithWorkersAI, SEMANTIC_MODEL, type SemanticDecision } from './intelligence';
 import {
@@ -123,6 +124,9 @@ const app = new Hono<{ Bindings: Env }>();
 const VISIBLE = "status = 'published' AND fde_score >= 40";
 const VISIBLE_A = "a.status = 'published' AND a.fde_score >= 40";
 
+/** Site-wide totals change only when the half-hourly collection publishes something. */
+const SNAPSHOT_MAX_AGE_MS = 15 * 60_000;
+
 /** Edge cache for public, cookie-free reads; the TTL comes from each response's s-maxage. */
 const edgeCache = cache({ cacheName: 'fde-public-api', wait: false, onCacheNotAvailable: false });
 
@@ -149,7 +153,9 @@ app.get('/api/articles', edgeCache, async (c) => {
   const page = Math.max(Number(c.req.query('page') ?? 1) || 1, 1);
   const pageSize = Math.min(Math.max(Number(c.req.query('pageSize') ?? 10) || 10, 1), 25);
   try {
-    const clauses = [VISIBLE_A];
+    // The unary + keeps the planner off the status/score index, which matches every published
+    // article; with a chapter given, the chapter index reads only that chapter's rows.
+    const clauses = [chapter ? "+a.status = 'published' AND +a.fde_score >= 40" : VISIBLE_A];
     const values: Array<string | number> = [];
     if (region !== 'ALL') {
       clauses.push('a.region = ?');
@@ -222,25 +228,28 @@ app.get('/api/articles/:articleId', edgeCache, async (c) => {
 
 app.get('/api/overview', edgeCache, async (c) => {
   try {
-    const [counts, sources, latest] = await Promise.all([
-      c.env.DB.prepare(
-        `SELECT COUNT(*) AS total,
-          SUM(CASE WHEN region = 'Japan' THEN 1 ELSE 0 END) AS japan,
-          SUM(CASE WHEN priority_level = 'P0' AND content_type NOT IN ('paper', 'report', 'career') THEN 1 ELSE 0 END) AS p0,
-          SUM(CASE WHEN priority_level = 'P1' AND content_type NOT IN ('paper', 'report', 'career') THEN 1 ELSE 0 END) AS p1,
-          SUM(CASE WHEN priority_level = 'P2' AND content_type NOT IN ('paper', 'report', 'career') THEN 1 ELSE 0 END) AS p2
-         FROM articles WHERE ${VISIBLE}`
-      ).first(),
-      c.env.DB.prepare(
-        `SELECT id, name FROM sources WHERE allowed_fetch = 1 ORDER BY priority DESC`
-      ).all(),
-      // The last successful collection run, whether or not it found anything new. This is what
-      // 「最終収集」 and the 朝刊/夕刊 edition mean.
-      c.env.DB.prepare(
-        `SELECT MAX(last_success_at) AS last_ingested_at FROM sources WHERE allowed_fetch = 1`
-      ).first()
-    ]);
-    return c.json({ counts, sources: sources.results, ...latest }, 200, {
+    const overview = await readSnapshot(c.env.CACHE, 'snapshot:overview', SNAPSHOT_MAX_AGE_MS, async () => {
+      const [counts, sources, latest] = await Promise.all([
+        c.env.DB.prepare(
+          `SELECT COUNT(*) AS total,
+            SUM(CASE WHEN region = 'Japan' THEN 1 ELSE 0 END) AS japan,
+            SUM(CASE WHEN priority_level = 'P0' AND content_type NOT IN ('paper', 'report', 'career') THEN 1 ELSE 0 END) AS p0,
+            SUM(CASE WHEN priority_level = 'P1' AND content_type NOT IN ('paper', 'report', 'career') THEN 1 ELSE 0 END) AS p1,
+            SUM(CASE WHEN priority_level = 'P2' AND content_type NOT IN ('paper', 'report', 'career') THEN 1 ELSE 0 END) AS p2
+           FROM articles WHERE ${VISIBLE}`
+        ).first(),
+        c.env.DB.prepare(
+          `SELECT id, name FROM sources WHERE allowed_fetch = 1 ORDER BY priority DESC`
+        ).all(),
+        // The last successful collection run, whether or not it found anything new. This is what
+        // 「最終収集」 and the 朝刊/夕刊 edition mean.
+        c.env.DB.prepare(
+          `SELECT MAX(last_success_at) AS last_ingested_at FROM sources WHERE allowed_fetch = 1`
+        ).first()
+      ]);
+      return { counts, sources: sources.results, ...latest };
+    });
+    return c.json(overview, 200, {
       'Cache-Control': 'public, max-age=15, s-maxage=60'
     });
   } catch (error) {
@@ -665,21 +674,24 @@ app.get('/api/ingest/status', async (c) => {
 
 app.get('/api/coverage', edgeCache, async (c) => {
   try {
-    const [articleCoverage, sourceCoverage] = await Promise.all([
-      c.env.DB.prepare(
-        `SELECT chapter_id, COUNT(*) AS published_count,
-                SUM(CASE WHEN region = 'Japan' THEN 1 ELSE 0 END) AS japan_count
-         FROM articles WHERE ${VISIBLE} GROUP BY chapter_id`
-      ).all<{ chapter_id: string; published_count: number; japan_count: number }>(),
-      c.env.DB.prepare(
-        `SELECT j.value AS chapter_id, COUNT(DISTINCT s.id) AS source_count
-         FROM sources s, json_each(s.chapter_targets) j
-         WHERE s.allowed_fetch = 1 AND json_valid(s.chapter_targets)
-         GROUP BY chapter_id`
-      ).all<{ chapter_id: string; source_count: number }>()
-    ]);
-    const articleMap = new Map(articleCoverage.results.map((row) => [row.chapter_id, row]));
-    const sourceMap = new Map(sourceCoverage.results.map((row) => [row.chapter_id, Number(row.source_count)]));
+    const { articleRows, sourceRows } = await readSnapshot(c.env.CACHE, 'snapshot:coverage', SNAPSHOT_MAX_AGE_MS, async () => {
+      const [articleCoverage, sourceCoverage] = await Promise.all([
+        c.env.DB.prepare(
+          `SELECT chapter_id, COUNT(*) AS published_count,
+                  SUM(CASE WHEN region = 'Japan' THEN 1 ELSE 0 END) AS japan_count
+           FROM articles WHERE ${VISIBLE} GROUP BY chapter_id`
+        ).all<{ chapter_id: string; published_count: number; japan_count: number }>(),
+        c.env.DB.prepare(
+          `SELECT j.value AS chapter_id, COUNT(DISTINCT s.id) AS source_count
+           FROM sources s, json_each(s.chapter_targets) j
+           WHERE s.allowed_fetch = 1 AND json_valid(s.chapter_targets)
+           GROUP BY chapter_id`
+        ).all<{ chapter_id: string; source_count: number }>()
+      ]);
+      return { articleRows: articleCoverage.results, sourceRows: sourceCoverage.results };
+    });
+    const articleMap = new Map(articleRows.map((row) => [row.chapter_id, row]));
+    const sourceMap = new Map(sourceRows.map((row) => [row.chapter_id, Number(row.source_count)]));
     const chapters = chapterDefinitions.map((chapter) => {
       const articles = articleMap.get(chapter.id);
       const publishedCount = Number(articles?.published_count ?? 0);
@@ -1337,6 +1349,9 @@ async function publishArticle(
     JSON.stringify(inferRelevanceTags(source, item)), contentHash
   ).first<{ id: string }>();
   if (!stored?.id) return undefined;
+  // Only an article that was already stored can have a search row, and finding it scans the whole
+  // FTS table (article_id is unindexed there), so skip that for new ones.
+  const isNew = !existingId && stored.id === id;
   const seenAt = new Date().toISOString();
   const topics = semantic?.topics.length ? semantic.topics : intelligence.topicLayers;
   const corePillar = semantic?.corePillar ?? intelligence.corePillar;
@@ -1367,7 +1382,7 @@ async function publishArticle(
       semantic?.decision ?? 'rules', semantic?.confidence ?? 1, semantic ? SEMANTIC_MODEL : '',
       semantic ? seenAt : null, collectionStreamFor(source), chapterId, stored.id
     ),
-    env.DB.prepare('DELETE FROM articles_fts WHERE article_id = ?').bind(stored.id),
+    ...(isNew ? [] : [env.DB.prepare('DELETE FROM articles_fts WHERE article_id = ?').bind(stored.id)]),
     env.DB.prepare(
       'INSERT INTO articles_fts (article_id, title, summary, tags, search_tokens_ja) VALUES (?, ?, ?, ?, ?)'
     ).bind(stored.id, item.title, item.summaryJa ?? item.summary, item.tags.join(' '), searchTokensJa),

@@ -12,7 +12,7 @@ flowchart TB
         Edge --> Assets["Astro Static Assets<br/>日本語 UI / SEO"]
         Edge --> Worker["Hono Worker<br/>API / Auth / Ingest"]
         Worker --> D1["D1 + FTS5<br/>記事・Source・認証・分析"]
-        Worker --> KV["KV<br/>メール通知の cooldown"]
+        Worker --> KV["KV<br/>集計スナップショット・メール通知の cooldown"]
         Worker --> Cache["Cache API<br/>公開 GET の edge cache"]
         Worker --> AI["Workers AI<br/>境界候補の意味判定"]
         Cron["Cron Trigger<br/>0 */6 · */30 · 30 9（UTC）"] --> Worker
@@ -39,7 +39,7 @@ flowchart TB
 | FTS5 | 日本語検索用インデックス | タイトル、要約、タグ、検索トークン |
 | Workers AI | ルールだけでは判定できない候補の意味判定 | 結果は D1 に監査情報として保存 |
 | Queues | Source ごとの非同期実行と再試行 | 一時的な ingest message |
-| KV | 日報の送信済み印と、異常メールの Source ごとの cooldown | TTL 付きデータ |
+| KV | `/api/overview`・`/api/coverage` の集計スナップショット（15 分ごとに再計算、D1 障害時は古い値を返す）、日報の送信済み印、異常メールの Source ごとの cooldown | TTL 付きデータ |
 | Cache API | `/api/articles`・`/api/articles/:id`・`/api/overview`・`/api/coverage` の edge cache（`s-maxage`） | 公開レスポンスの一時コピー |
 | Hyperdrive + PostgreSQL | 許可された構造化取得スナップショット | `fde.source_archives` |
 | R2 | PostgreSQL を使わない構成の任意 fallback | JSON スナップショット |
