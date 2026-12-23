@@ -14,6 +14,8 @@ export function useArticles(state: RadarState, { enabled, userKey, onUnauthorize
   const [pagination, setPagination] = useState<Pagination>(emptyPagination);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // The API answers 503 when D1 refuses reads (outage or daily limit).
+  const [unavailable, setUnavailable] = useState(false);
   const { channel, region, pillar, topic, chapter, priority, sort, query, page } = state;
 
   useEffect(() => {
@@ -32,6 +34,7 @@ export function useArticles(state: RadarState, { enabled, userKey, onUnauthorize
       if (query.trim()) params.set('q', query.trim());
       const endpoint = channel === 'saved' ? `/api/bookmarks?${params}` : `/api/articles?${params}`;
       fetch(endpoint, { signal: controller.signal }).then(async (response) => {
+        setUnavailable(response.status === 503);
         if (response.status === 401) {
           onUnauthorized();
           return { articles: [], pagination: emptyPagination };
@@ -60,5 +63,5 @@ export function useArticles(state: RadarState, { enabled, userKey, onUnauthorize
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, userKey, channel, region, pillar, topic, chapter, priority, sort, query, page]);
 
-  return { articles, setArticles, pagination, loading, error };
+  return { articles, setArticles, pagination, loading, error, unavailable };
 }

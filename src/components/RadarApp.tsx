@@ -5,6 +5,7 @@ import { track, type AnalyticsSection } from '../lib/analytics';
 import AboutFde from './radar/AboutFde';
 import AuthDrawer from './radar/AuthDrawer';
 import FrontPage from './radar/FrontPage';
+import MaintenancePage from './radar/MaintenancePage';
 import { fromApi, parseDate, type ApiArticle, type CoverageChapter, type Overview, type User } from './radar/model';
 import { byScore, issueFileName, issueOf } from './radar/typeset';
 import { installPrintFit } from './radar/print';
@@ -68,7 +69,7 @@ export default function RadarApp() {
 
   const { view, channel } = state;
   const onStory = view === 'radar' && Boolean(state.article);
-  const { articles, setArticles, pagination, loading, error } = useArticles(state, {
+  const { articles, setArticles, pagination, loading, error, unavailable } = useArticles(state, {
     enabled: ready && (view === 'radar' || view === 'knowledge'),
     userKey: user?.id ?? '',
     onUnauthorized: () => setDrawerOpen(true)
@@ -79,6 +80,9 @@ export default function RadarApp() {
   const section: AnalyticsSection = view === 'admin' ? 'admin' : view === 'about' ? 'about' : channel === 'saved' ? 'saved' : channel === 'research' || channel === 'career' ? 'research' : state.region === 'Japan' ? 'japan' : 'action';
 
   const story = onStory ? seen.current.get(state.article) ?? (lookup.id === state.article ? lookup.article : null) : null;
+
+  // An article that is already known (or still being fetched) can be read even while the lists are down.
+  const maintenance = unavailable && (view === 'knowledge' || (view === 'radar' && !story && !(onStory && lookup.loading)));
 
   const remember = useCallback((items: Article[]) => { items.forEach((article) => seen.current.set(article.id, article)); }, []);
 
@@ -117,8 +121,8 @@ export default function RadarApp() {
   const mainRef = useRef<HTMLElement>(null);
   const firstPage = useRef(true);
   useEffect(() => {
-    document.title = story ? `${story.title} — ＦＤＥレーダー` : pageTitles[folio] ?? BASE_TITLE;
-  }, [folio, story]);
+    document.title = maintenance ? 'メンテナンス中 — ＦＤＥレーダー' : story ? `${story.title} — ＦＤＥレーダー` : pageTitles[folio] ?? BASE_TITLE;
+  }, [folio, maintenance, story]);
   useEffect(() => {
     if (!ready) return;
     if (firstPage.current) { firstPage.current = false; return; }
@@ -286,7 +290,8 @@ export default function RadarApp() {
   useEffect(() => { onKeyRef.current = onKey; });
 
   let content;
-  if (view === 'admin') content = <>
+  if (maintenance) content = <MaintenancePage />;
+  else if (view === 'admin') content = <>
     <PaperHeader current="admin" folio="（管理）　運用" />
     <Suspense fallback={<div className="notice">管理データを読み込んでいます…</div>}><AdminDashboard /></Suspense>
     <SiteFooter />

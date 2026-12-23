@@ -136,6 +136,13 @@ select.field { padding-right: 32px; appearance: none; background: var(--paper) u
 .notice { padding: 24px 0; font: 14px/1.8 var(--sans); color: var(--ink-2); }
 .notice.is-error { color: var(--p0); }
 
+/* Maintenance: replaces the whole sheet while the database is down */
+.maintenance { display: grid; align-content: center; justify-items: start; gap: 28px; max-width: 640px; min-height: calc(100dvh - 80px); margin: 0 auto; }
+.maintenance-name { padding: 10px 16px; border: 2px solid var(--ink); background: var(--surface); font-size: 28px; line-height: 1; }
+.maintenance-body { display: grid; gap: 12px; padding: 24px 0; border-block: 1px solid var(--ink); }
+.maintenance-body .hl { font-size: clamp(24px, 6vw, 36px); }
+.maintenance-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
 /* Dotted leaders and lists */
 .dotted > li { border-bottom: 1px dotted var(--rule-dot); }
 .dotted > li:last-child { border-bottom: 0; }
