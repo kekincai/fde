@@ -1,0 +1,17 @@
+{
+  "health": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "service": "fde-radar",
+      "version": "local",
+      "deployedAt": null,
+      "architecture": "Astro + Hono + Workers + Workers AI + D1/FTS5 + Hyperdrive/PostgreSQL + KV + Queues",
+      "time": "<time>"
+    }
+  },
+  "page": {
+    "status": 200,
+    "body": "static asset"
+  }
+}

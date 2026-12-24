@@ -1,0 +1,74 @@
+{
+  "unauthorized": {
+    "status": 401,
+    "body": {
+      "error": "Unauthorized"
+    }
+  },
+  "wrongToken": {
+    "status": 401,
+    "body": {
+      "error": "Unauthorized"
+    }
+  },
+  "unconfigured": {
+    "status": 502,
+    "body": {
+      "error": "Resend notification secrets are not configured"
+    }
+  },
+  "connection": {
+    "status": 200,
+    "body": {
+      "id": "email-1"
+    }
+  },
+  "connectionMail": [
+    {
+      "url": "https://api.resend.com/emails",
+      "authorization": "Bearer resend-key",
+      "idempotencyKey": "fde-config-test-<ms>",
+      "from": "FDE Radar <onboarding@resend.dev>",
+      "to": [
+        "owner@example.com"
+      ],
+      "subject": "【FDE Radar】メール通知テスト",
+      "text": "FDE Radar メール通知テスト\n<jst-time> に接続成功。\n失敗アラートと毎日18:30の日報を送信します。\nhttps://fde.kejincai.dev"
+    }
+  ],
+  "daily": {
+    "status": 200,
+    "body": {
+      "sent": true,
+      "articles": 2
+    }
+  },
+  "dailyMail": [
+    {
+      "url": "https://api.resend.com/emails",
+      "authorization": "Bearer resend-key",
+      "idempotencyKey": "fde-daily-test-<day>-<ms>",
+      "from": "FDE Radar <onboarding@resend.dev>",
+      "to": [
+        "owner@example.com"
+      ],
+      "subject": "【FDE Radar 日報】<day>｜新着 2件",
+      "text": "【FDE Radar 日報】<day>｜新着 2件\n新着: 2件 / 取得成功率: 100% / 正常Source: 66 / 異常: 0\n\n1. [P0 / Govern] Security advisory: critical vulnerability in the ChatGPT Enterprise connector integration\n   OpenAI Newsが公開したニュースです。「Security advisory: critical vulnerability in the ChatGPT Enterprise connector integration」を通じて、統制・安全領域のSecurityに関する変化を確認できます。\n   https://openai.com/news/security-advisory\n2. [P1 / Deploy] 三井住友銀行、生成AIエージェントを本番導入 問い合わせ対応を40%短縮\n   三井住友銀行は顧客からの問い合わせ対応に生成AIエージェントを本番導入し、権限管理と監視の仕組みを整えたうえで応答時間を40%短縮したと発表した。\n   https://www.publickey1.jp/blog/26/smbc-ai.html\n\nhttps://fde.kejincai.dev"
+    }
+  ],
+  "healthyMail": [],
+  "alertMail": [
+    {
+      "url": "https://api.resend.com/emails",
+      "authorization": "Bearer resend-key",
+      "idempotencyKey": "fde-failure-<hash>",
+      "from": "FDE Radar <onboarding@resend.dev>",
+      "to": [
+        "owner@example.com"
+      ],
+      "subject": "【FDE Radar】収集異常 2件",
+      "text": "【FDE Radar】収集異常 2件\n確認時刻: <jst-time>\n\n- Palantir Blog: 3回連続で取得に失敗（最終成功: 記録なし）\n  https://blog.palantir.com/\n- Microsoft Azure Blog: 長期 backoff に入り、手動確認が必要（最終成功: 記録なし）\n  https://azure.microsoft.com/en-us/blog/\n\nhttps://fde.kejincai.dev"
+    }
+  ],
+  "cooldownMail": []
+}

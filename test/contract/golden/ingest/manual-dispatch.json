@@ -1,0 +1,104 @@
+{
+  "unauthorized": {
+    "status": 401,
+    "body": {
+      "error": "Unauthorized"
+    }
+  },
+  "named": {
+    "status": 200,
+    "body": {
+      "queued": 1,
+      "sourceIds": [
+        "openai-news"
+      ]
+    }
+  },
+  "validators": {
+    "etag": null,
+    "last_modified": null
+  },
+  "namedQueue": [
+    {
+      "sourceIds": [
+        "openai-news"
+      ],
+      "reason": "manual"
+    }
+  ],
+  "all": {
+    "status": 200,
+    "body": {
+      "queued": 66,
+      "sourceIds": [
+        "openai-news",
+        "openai-platform-changelog",
+        "palantir-blog",
+        "anthropic-careers",
+        "anthropic-news",
+        "anthropic-customers",
+        "anthropic-release-notes",
+        "anthropic-enterprise-guide",
+        "microsoft-ai-coe",
+        "scale-ai-careers",
+        "google-cloud",
+        "google-cloud-ai-customers",
+        "vertex-ai-release-notes",
+        "azure-blog",
+        "microsoft-foundry-blog",
+        "github-ai",
+        "aws-ml",
+        "aws-architecture",
+        "databricks-blog",
+        "langchain-blog",
+        "aws-move-to-ai",
+        "aws-agentcore-release-notes",
+        "aws-genai-customer-stories",
+        "cloudflare-blog",
+        "cloudflare-workers-ai-changelog",
+        "cloudflare-vectorize-changelog",
+        "cloudflare-ai-changelog",
+        "cloudflare-agents-changelog",
+        "cloudflare-workers-ai-pricing",
+        "cloudflare-mcp-agents",
+        "aws-genai-lifecycle",
+        "redhat-private-ai",
+        "ibm-watsonx-on-prem",
+        "digital-agency-jp",
+        "digital-agency-gennai",
+        "digital-agency-ai-guideline",
+        "ppc-ai-privacy-2026",
+        "ipa-ai-security",
+        "meti-ai",
+        "nist-ai-rmf",
+        "owasp-genai",
+        "publickey-ai",
+        "itmedia-ai",
+        "codezine-ai",
+        "enterprisezine-ai",
+        "developersio-ai",
+        "ly-engineering-ai",
+        "cyberagent-ai",
+        "dena-ai",
+        "recruit-ai-agent",
+        "nttdata-ai-insight",
+        "ai-native-fde-career",
+        "qiita-fde",
+        "zenn-enterprise-ai",
+        "google-cloud-japan",
+        "aws-japan-blog",
+        "layerx-tech",
+        "smarthr-tech",
+        "arxiv-fde-research",
+        "stanford-ai-index",
+        "youtube-openai",
+        "youtube-anthropic",
+        "youtube-google-cloud",
+        "youtube-aws",
+        "youtube-cloudflare",
+        "youtube-palantir"
+      ]
+    }
+  },
+  "allQueued": 66
+}

@@ -1,0 +1,92 @@
+{
+  "anonymous": {
+    "status": 200,
+    "body": {
+      "user": null,
+      "bookmarkIds": []
+    }
+  },
+  "me": {
+    "status": 200,
+    "body": {
+      "user": {
+        "id": "<id-1>",
+        "displayName": "読者",
+        "isAdmin": false
+      },
+      "bookmarkIds": []
+    }
+  },
+  "adminMe": {
+    "status": 200,
+    "body": {
+      "user": {
+        "id": "<id-2>",
+        "displayName": "管理者",
+        "isAdmin": true
+      },
+      "bookmarkIds": []
+    }
+  },
+  "sessionsAnonymous": {
+    "status": 401,
+    "body": {
+      "error": "ログインが必要です。"
+    }
+  },
+  "sessions": {
+    "status": 200,
+    "body": {
+      "sessions": [
+        {
+          "id": "<id-3>",
+          "created_at": "<time>",
+          "last_seen_at": "<time>",
+          "expires_at": "<time>",
+          "user_agent": "contract-test",
+          "is_current": 1
+        }
+      ]
+    }
+  },
+  "unknownSession": {
+    "status": 404,
+    "body": {
+      "error": "セッションが見つかりません。"
+    }
+  },
+  "notMine": {
+    "status": 404,
+    "body": {
+      "error": "セッションが見つかりません。"
+    }
+  },
+  "endOwn": {
+    "status": 200,
+    "body": {
+      "ok": true
+    },
+    "setCookie": "fde_session=; Max-Age=0; Path=/"
+  },
+  "afterEnd": {
+    "status": 200,
+    "body": {
+      "user": null,
+      "bookmarkIds": []
+    }
+  },
+  "logout": {
+    "status": 200,
+    "body": {
+      "ok": true
+    },
+    "setCookie": "fde_session=; Max-Age=0; Path=/"
+  },
+  "afterLogout": {
+    "status": 200,
+    "body": {
+      "user": null,
+      "bookmarkIds": []
+    }
+  }
+}

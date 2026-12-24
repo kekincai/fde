@@ -1,0 +1,174 @@
+{
+  "anonymous": {
+    "status": 401,
+    "body": {
+      "error": "ログインが必要です。"
+    }
+  },
+  "operator": {
+    "status": 200,
+    "cacheControl": "private, no-store",
+    "sources": 66,
+    "firstSource": {
+      "id": "openai-news",
+      "name": "OpenAI News",
+      "source_kind": "official",
+      "content_type": "news",
+      "default_pillar": "Customer",
+      "fetch_mode": "rss",
+      "last_success_at": "<time>",
+      "last_error_at": null,
+      "consecutive_failures": 0,
+      "backoff_until": null
+    },
+    "runs": [
+      {
+        "source_id": "arxiv-fde-research",
+        "status": "success",
+        "discovered_count": 0,
+        "unique_count": 0,
+        "error_message": null,
+        "started_at": "<time>",
+        "finished_at": "<time>",
+        "ingest_mode": "backfill",
+        "backfill_page": 2,
+        "since_at": "<time>"
+      },
+      {
+        "source_id": "arxiv-fde-research",
+        "status": "success",
+        "discovered_count": 0,
+        "unique_count": 0,
+        "error_message": null,
+        "started_at": "<time>",
+        "finished_at": "<time>",
+        "ingest_mode": "backfill",
+        "backfill_page": 1,
+        "since_at": "<time>"
+      },
+      {
+        "source_id": "qiita-fde",
+        "status": "success",
+        "discovered_count": 1,
+        "unique_count": 0,
+        "error_message": null,
+        "started_at": "<time>",
+        "finished_at": "<time>",
+        "ingest_mode": "backfill",
+        "backfill_page": 2,
+        "since_at": "<time>"
+      }
+    ],
+    "candidates": [
+      {
+        "status": "rejected",
+        "count": 51
+      },
+      {
+        "status": "published",
+        "count": 17
+      }
+    ],
+    "quality": [
+      {
+        "source_id": "openai-news",
+        "name": "OpenAI News",
+        "discovered_count": 29,
+        "hard_rejected_count": 3,
+        "semantic_reviewed_count": 10,
+        "semantic_rejected_count": 3,
+        "published_count": 6,
+        "duplicate_count": 17,
+        "ai_error_count": 1
+      },
+      {
+        "source_id": "langchain-blog",
+        "name": "LangChain Blog",
+        "discovered_count": 100,
+        "hard_rejected_count": 0,
+        "semantic_reviewed_count": 50,
+        "semantic_rejected_count": 45,
+        "published_count": 5,
+        "duplicate_count": 46,
+        "ai_error_count": 0
+      },
+      {
+        "source_id": "qiita-fde",
+        "name": "Qiita FDE実践",
+        "discovered_count": 3,
+        "hard_rejected_count": 0,
+        "semantic_reviewed_count": 1,
+        "semantic_rejected_count": 0,
+        "published_count": 1,
+        "duplicate_count": 2,
+        "ai_error_count": 0
+      },
+      {
+        "source_id": "youtube-openai",
+        "name": "OpenAI YouTube",
+        "discovered_count": 2,
+        "hard_rejected_count": 0,
+        "semantic_reviewed_count": 1,
+        "semantic_rejected_count": 0,
+        "published_count": 1,
+        "duplicate_count": 1,
+        "ai_error_count": 0
+      },
+      {
+        "source_id": "publickey-ai",
+        "name": "Publickey",
+        "discovered_count": 1,
+        "hard_rejected_count": 0,
+        "semantic_reviewed_count": 1,
+        "semantic_rejected_count": 0,
+        "published_count": 1,
+        "duplicate_count": 0,
+        "ai_error_count": 0
+      },
+      {
+        "source_id": "microsoft-ai-coe",
+        "name": "Microsoft AI Center of Excellence",
+        "discovered_count": 1,
+        "hard_rejected_count": 0,
+        "semantic_reviewed_count": 0,
+        "semantic_rejected_count": 0,
+        "published_count": 1,
+        "duplicate_count": 0,
+        "ai_error_count": 0
+      },
+      {
+        "source_id": "anthropic-careers",
+        "name": "Anthropic Careers",
+        "discovered_count": 1,
+        "hard_rejected_count": 0,
+        "semantic_reviewed_count": 1,
+        "semantic_rejected_count": 0,
+        "published_count": 1,
+        "duplicate_count": 0,
+        "ai_error_count": 0
+      },
+      {
+        "source_id": "cyberagent-ai",
+        "name": "CyberAgent Developers Blog",
+        "discovered_count": 0,
+        "hard_rejected_count": 0,
+        "semantic_reviewed_count": 0,
+        "semantic_rejected_count": 0,
+        "published_count": 0,
+        "duplicate_count": 0,
+        "ai_error_count": 0
+      },
+      {
+        "source_id": "arxiv-fde-research",
+        "name": "arXiv FDE-adjacent",
+        "discovered_count": 0,
+        "hard_rejected_count": 0,
+        "semantic_reviewed_count": 0,
+        "semantic_rejected_count": 0,
+        "published_count": 0,
+        "duplicate_count": 0,
+        "ai_error_count": 0
+      }
+    ]
+  }
+}

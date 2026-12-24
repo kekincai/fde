@@ -1,0 +1,398 @@
+[
+  {
+    "sourceIds": [
+      "openai-news"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "digital-agency-gennai"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "digital-agency-ai-guideline"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "openai-platform-changelog"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "palantir-blog"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "digital-agency-jp"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "ppc-ai-privacy-2026"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "anthropic-release-notes"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "ipa-ai-security"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "anthropic-careers"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "anthropic-customers"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "vertex-ai-release-notes"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "meti-ai"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "nist-ai-rmf"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "aws-agentcore-release-notes"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "owasp-genai"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "ai-native-fde-career"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "anthropic-news"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "microsoft-ai-coe"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "google-cloud-ai-customers"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "nttdata-ai-insight"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "scale-ai-careers"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "cloudflare-workers-ai-pricing"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "aws-genai-lifecycle"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "aws-move-to-ai"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "aws-genai-customer-stories"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "cloudflare-workers-ai-changelog"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "cloudflare-mcp-agents"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "redhat-private-ai"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "google-cloud"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "cloudflare-ai-changelog"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "azure-blog"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "cloudflare-agents-changelog"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "ibm-watsonx-on-prem"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "dena-ai"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "microsoft-foundry-blog"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "github-ai"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "aws-ml"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "cloudflare-vectorize-changelog"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "recruit-ai-agent"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "google-cloud-japan"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "aws-japan-blog"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "anthropic-enterprise-guide"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "cloudflare-blog"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "publickey-ai"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "aws-architecture"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "databricks-blog"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "itmedia-ai"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "ly-engineering-ai"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "layerx-tech"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "stanford-ai-index"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "enterprisezine-ai"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "cyberagent-ai"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "langchain-blog"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "codezine-ai"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "developersio-ai"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "smarthr-tech"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "youtube-openai"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "youtube-anthropic"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "youtube-palantir"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "youtube-google-cloud"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "youtube-aws"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "youtube-cloudflare"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "qiita-fde"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "zenn-enterprise-ai"
+    ],
+    "reason": "scheduled"
+  },
+  {
+    "sourceIds": [
+      "arxiv-fde-research"
+    ],
+    "reason": "scheduled"
+  }
+]

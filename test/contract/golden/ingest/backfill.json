@@ -1,0 +1,229 @@
+{
+  "unauthorized": {
+    "status": 401,
+    "body": {
+      "error": "Unauthorized"
+    }
+  },
+  "tooEarly": {
+    "status": 400,
+    "body": {
+      "error": "since must be an ISO date on or after 2026-06-01"
+    }
+  },
+  "accepted": {
+    "status": 200,
+    "body": {
+      "queued": 8,
+      "since": "<time>",
+      "sources": [
+        {
+          "id": "openai-news",
+          "pages": [
+            1,
+            2
+          ]
+        },
+        {
+          "id": "cyberagent-ai",
+          "pages": [
+            1,
+            2
+          ]
+        },
+        {
+          "id": "qiita-fde",
+          "pages": [
+            1,
+            2
+          ]
+        },
+        {
+          "id": "arxiv-fde-research",
+          "pages": [
+            1,
+            2
+          ]
+        }
+      ]
+    }
+  },
+  "queued": [
+    {
+      "sourceIds": [
+        "openai-news"
+      ],
+      "reason": "backfill",
+      "since": "<time>",
+      "page": 1
+    },
+    {
+      "sourceIds": [
+        "openai-news"
+      ],
+      "reason": "backfill",
+      "since": "<time>",
+      "page": 2
+    },
+    {
+      "sourceIds": [
+        "cyberagent-ai"
+      ],
+      "reason": "backfill",
+      "since": "<time>",
+      "page": 1
+    },
+    {
+      "sourceIds": [
+        "cyberagent-ai"
+      ],
+      "reason": "backfill",
+      "since": "<time>",
+      "page": 2
+    },
+    {
+      "sourceIds": [
+        "qiita-fde"
+      ],
+      "reason": "backfill",
+      "since": "<time>",
+      "page": 1
+    },
+    {
+      "sourceIds": [
+        "qiita-fde"
+      ],
+      "reason": "backfill",
+      "since": "<time>",
+      "page": 2
+    },
+    {
+      "sourceIds": [
+        "arxiv-fde-research"
+      ],
+      "reason": "backfill",
+      "since": "<time>",
+      "page": 1
+    },
+    {
+      "sourceIds": [
+        "arxiv-fde-research"
+      ],
+      "reason": "backfill",
+      "since": "<time>",
+      "page": 2
+    }
+  ],
+  "outcomes": {
+    "openai-news page 1": "ack",
+    "openai-news page 2": "ack",
+    "cyberagent-ai page 1": "ack",
+    "cyberagent-ai page 2": "ack",
+    "qiita-fde page 1": "ack",
+    "qiita-fde page 2": "ack",
+    "arxiv-fde-research page 1": "ack",
+    "arxiv-fde-research page 2": "ack"
+  },
+  "urls": [
+    "https://openai.com/news/rss.xml",
+    "https://openai.com/news/rss.xml",
+    "https://developers.cyberagent.co.jp/blog/feed/?paged=1",
+    "https://developers.cyberagent.co.jp/blog/feed/?paged=2",
+    "https://qiita.com/api/v2/items?per_page=100&query=((\"生成AI\"+OR+LLM)+(本番+OR+導入+OR+運用+OR+評価+OR+セキュリティ))+created:>=2026-05-31&page=1",
+    "https://qiita.com/api/v2/items?per_page=100&query=((\"生成AI\"+OR+LLM)+(本番+OR+導入+OR+運用+OR+評価+OR+セキュリティ))+created:>=2026-05-31&page=2",
+    "https://export.arxiv.org/api/query?search_query=(all:\"agent+evaluation\"+OR+all:\"prompt+injection\"+OR+all:\"production+RAG\"+OR+all:\"enterprise+AI+agent\")&sortBy=submittedDate&sortOrder=descending&max_results=100&start=0",
+    "https://export.arxiv.org/api/query?search_query=(all:\"agent+evaluation\"+OR+all:\"prompt+injection\"+OR+all:\"production+RAG\"+OR+all:\"enterprise+AI+agent\")&sortBy=submittedDate&sortOrder=descending&max_results=100&start=100"
+  ],
+  "requests": [
+    {
+      "to": "openai-news:feed"
+    },
+    {
+      "to": "openai-news:feed"
+    },
+    {
+      "to": "cyberagent-ai:feed"
+    },
+    {
+      "to": "cyberagent-ai:feed"
+    },
+    {
+      "to": "qiita-fde:api"
+    },
+    {
+      "to": "qiita-fde:api"
+    },
+    {
+      "to": "arxiv-fde-research:backfill"
+    },
+    {
+      "to": "arxiv-fde-research:backfill"
+    }
+  ],
+  "runs": [
+    {
+      "source_id": "openai-news",
+      "status": "success",
+      "discovered_count": 9,
+      "unique_count": 0,
+      "ingest_mode": "backfill",
+      "backfill_page": 1
+    },
+    {
+      "source_id": "openai-news",
+      "status": "success",
+      "discovered_count": 0,
+      "unique_count": 0,
+      "ingest_mode": "backfill",
+      "backfill_page": 2
+    },
+    {
+      "source_id": "cyberagent-ai",
+      "status": "success",
+      "discovered_count": 0,
+      "unique_count": 0,
+      "ingest_mode": "backfill",
+      "backfill_page": 1
+    },
+    {
+      "source_id": "cyberagent-ai",
+      "status": "success",
+      "discovered_count": 0,
+      "unique_count": 0,
+      "ingest_mode": "backfill",
+      "backfill_page": 2
+    },
+    {
+      "source_id": "qiita-fde",
+      "status": "success",
+      "discovered_count": 1,
+      "unique_count": 0,
+      "ingest_mode": "backfill",
+      "backfill_page": 1
+    },
+    {
+      "source_id": "qiita-fde",
+      "status": "success",
+      "discovered_count": 1,
+      "unique_count": 0,
+      "ingest_mode": "backfill",
+      "backfill_page": 2
+    },
+    {
+      "source_id": "arxiv-fde-research",
+      "status": "success",
+      "discovered_count": 0,
+      "unique_count": 0,
+      "ingest_mode": "backfill",
+      "backfill_page": 1
+    },
+    {
+      "source_id": "arxiv-fde-research",
+      "status": "success",
+      "discovered_count": 0,
+      "unique_count": 0,
+      "ingest_mode": "backfill",
+      "backfill_page": 2
+    }
+  ]
+}

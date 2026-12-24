@@ -1,0 +1,56 @@
+{
+  "POST /api/auth/passkey/register/options": {
+    "status": 403,
+    "body": {
+      "error": "不正なリクエストです。"
+    }
+  },
+  "POST /api/auth/passkey/register/verify": {
+    "status": 403,
+    "body": {
+      "error": "不正なリクエストです。"
+    }
+  },
+  "POST /api/auth/passkey/login/options": {
+    "status": 403,
+    "body": {
+      "error": "不正なリクエストです。"
+    }
+  },
+  "POST /api/auth/passkey/login/verify": {
+    "status": 403,
+    "body": {
+      "error": "不正なリクエストです。"
+    }
+  },
+  "POST /api/auth/logout": {
+    "status": 403,
+    "body": {
+      "error": "不正なリクエストです。"
+    }
+  },
+  "DELETE /api/auth/sessions/any": {
+    "status": 403,
+    "body": {
+      "error": "不正なリクエストです。"
+    }
+  },
+  "PUT /api/bookmarks/:id": {
+    "status": 403,
+    "body": {
+      "error": "不正なリクエストです。"
+    }
+  },
+  "DELETE /api/bookmarks/:id": {
+    "status": 403,
+    "body": {
+      "error": "不正なリクエストです。"
+    }
+  },
+  "POST /api/analytics/events": {
+    "status": 403,
+    "body": {
+      "ok": false
+    }
+  }
+}

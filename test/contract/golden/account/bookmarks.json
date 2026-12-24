@@ -1,0 +1,261 @@
+{
+  "anonymousList": {
+    "status": 401,
+    "body": {
+      "error": "ログインが必要です。"
+    }
+  },
+  "anonymousSave": {
+    "status": 401,
+    "body": {
+      "error": "ログインが必要です。"
+    }
+  },
+  "unknown": {
+    "status": 404,
+    "body": {
+      "error": "記事が見つかりません。"
+    }
+  },
+  "save": {
+    "status": 200,
+    "body": {
+      "saved": true
+    }
+  },
+  "saveAgain": {
+    "status": 200,
+    "body": {
+      "saved": true
+    }
+  },
+  "me": {
+    "status": 200,
+    "body": {
+      "user": {
+        "id": "<id-1>",
+        "displayName": "読者",
+        "isAdmin": false
+      },
+      "bookmarkIds": [
+        "<id-4>",
+        "<id-5>"
+      ]
+    }
+  },
+  "lists": {
+    "all": {
+      "status": 200,
+      "pagination": {
+        "page": 1,
+        "pageSize": 10,
+        "total": 2,
+        "totalPages": 1
+      },
+      "titles": [
+        "三井住友銀行、生成AIエージェントを本番導入 問い合わせ対応を40%短縮",
+        "How Acme Bank deploys ChatGPT Enterprise for customer support in production"
+      ]
+    },
+    "japan": {
+      "status": 200,
+      "pagination": {
+        "page": 1,
+        "pageSize": 10,
+        "total": 1,
+        "totalPages": 1
+      },
+      "titles": [
+        "三井住友銀行、生成AIエージェントを本番導入 問い合わせ対応を40%短縮"
+      ]
+    },
+    "search": {
+      "status": 200,
+      "pagination": {
+        "page": 1,
+        "pageSize": 10,
+        "total": 1,
+        "totalPages": 1
+      },
+      "titles": [
+        "How Acme Bank deploys ChatGPT Enterprise for customer support in production"
+      ]
+    },
+    "pillar": {
+      "status": 200,
+      "pagination": {
+        "page": 1,
+        "pageSize": 10,
+        "total": 0,
+        "totalPages": 1
+      },
+      "titles": []
+    },
+    "priority": {
+      "status": 200,
+      "pagination": {
+        "page": 1,
+        "pageSize": 10,
+        "total": 2,
+        "totalPages": 1
+      },
+      "titles": [
+        "How Acme Bank deploys ChatGPT Enterprise for customer support in production",
+        "三井住友銀行、生成AIエージェントを本番導入 問い合わせ対応を40%短縮"
+      ]
+    },
+    "layer": {
+      "status": 200,
+      "pagination": {
+        "page": 1,
+        "pageSize": 10,
+        "total": 2,
+        "totalPages": 1
+      },
+      "titles": [
+        "三井住友銀行、生成AIエージェントを本番導入 問い合わせ対応を40%短縮",
+        "How Acme Bank deploys ChatGPT Enterprise for customer support in production"
+      ]
+    },
+    "chapter": {
+      "status": 200,
+      "pagination": {
+        "page": 1,
+        "pageSize": 10,
+        "total": 1,
+        "totalPages": 1
+      },
+      "titles": [
+        "How Acme Bank deploys ChatGPT Enterprise for customer support in production"
+      ]
+    },
+    "paged": {
+      "status": 200,
+      "pagination": {
+        "page": 2,
+        "pageSize": 1,
+        "total": 2,
+        "totalPages": 2
+      },
+      "titles": [
+        "How Acme Bank deploys ChatGPT Enterprise for customer support in production"
+      ]
+    }
+  },
+  "full": {
+    "status": 200,
+    "body": {
+      "articles": [
+        {
+          "id": "<id-4>",
+          "canonical_url": "https://openai.com/news/acme-bank",
+          "canonical_url_hash": "e2e73987c1f3ba255b3dffd19da9ce5d8213ac5e1806561c6ce3758ee46e493b",
+          "external_item_id": "https://openai.com/news/acme-bank",
+          "source_id": "openai-news",
+          "title": "How Acme Bank deploys ChatGPT Enterprise for customer support in production",
+          "title_normalized": "how acme bank deploys chatgpt enterprise for customer support in production",
+          "summary": "Acme Bank rolled out an AI agent to 4,000 support staff with identity and permission controls, cutting response time by 40%.",
+          "language": "en",
+          "country_relevance": "GLOBAL",
+          "tags": "production",
+          "published_at": "<time>",
+          "discovered_at": "<time>",
+          "status": "published",
+          "content_hash": "768173fb8851eb1c9bd9f554a156adead6c910e0af49ca14abace0be2f741719",
+          "created_at": "<time>",
+          "search_tokens_ja": "how acme bank deploys chatgpt enterprise for customer support in production acme bank rolled out an ai agent to 4,000 support staff with identity and permission controls cutting response time by 40 openai news 公開 した ニュース です how acme bank deploys chatgpt enterprise for customer support in production を通じて 本番 導入 領域 identity に関する 変化 確認 でき ます production 金融 deploy identity",
+          "signal_type": "本番化・運用",
+          "location": "",
+          "sector": "金融",
+          "fde_score": 73,
+          "why_it_matters": "How Acme Bank deploys Ch の導入設計で権限と監視の決め方が変わる",
+          "pillar": "Deploy",
+          "subtopic": "Identity",
+          "content_type": "news",
+          "region": "Global",
+          "summary_ja": "OpenAI Newsが公開したニュースです。「How Acme Bank deploys ChatGPT Enterprise for customer support in production」を通じて、本番導入領域のIdentityに関する変化を確認できます。",
+          "updated_at": "<time>",
+          "relevance_tags": "[\"本番導入\",\"Identity\"]",
+          "core_pillar": "Deploy",
+          "japan_lens": "",
+          "topic_layers": "[\"Identity\",\"Rollout\"]",
+          "affected_stack": "[\"AI Agent\",\"IAM\"]",
+          "priority_level": "P1",
+          "recommended_action": "自社の検証環境で同じ構成を試す",
+          "evidence": "「How Acme Bank deploys ChatGPT Enterprise for customer support in production」に具体的な導入内容がある",
+          "relevance_score": 80,
+          "actionability_score": 70,
+          "authority_score": 100,
+          "novelty_score": 95,
+          "client_fit_score": 75,
+          "priority_score": 82,
+          "published_at_original": "<time>",
+          "first_seen_at": "<time>",
+          "last_seen_at": "<time>",
+          "source_updated_at": "<time>",
+          "crawl_run_at": "<time>",
+          "time_confidence": 0.9,
+          "semantic_decision": "publish",
+          "semantic_confidence": 0.91,
+          "semantic_model": "@cf/meta/llama-3.1-8b-instruct-fast",
+          "semantic_analyzed_at": "<time>",
+          "rejection_reason": "",
+          "collection_stream": "official-change",
+          "chapter_id": "deploy.identity",
+          "source_name": "OpenAI News",
+          "source_kind": "official"
+        }
+      ],
+      "pagination": {
+        "page": 1,
+        "pageSize": 1,
+        "total": 1,
+        "totalPages": 1
+      }
+    }
+  },
+  "afterSuppression": {
+    "status": 200,
+    "pagination": {
+      "page": 1,
+      "pageSize": 10,
+      "total": 1,
+      "totalPages": 1
+    },
+    "titles": [
+      "How Acme Bank deploys ChatGPT Enterprise for customer support in production"
+    ]
+  },
+  "remove": {
+    "status": 200,
+    "body": {
+      "saved": false
+    }
+  },
+  "removeAgain": {
+    "status": 200,
+    "body": {
+      "saved": false
+    }
+  },
+  "events": [
+    {
+      "event_name": "bookmark_save",
+      "user_id": "<id-1>",
+      "article_id": "<id-4>",
+      "section": "saved"
+    },
+    {
+      "event_name": "bookmark_save",
+      "user_id": "<id-1>",
+      "article_id": "<id-5>",
+      "section": "saved"
+    },
+    {
+      "event_name": "bookmark_remove",
+      "user_id": "<id-1>",
+      "article_id": "<id-4>",
+      "section": "saved"
+    }
+  ]
+}

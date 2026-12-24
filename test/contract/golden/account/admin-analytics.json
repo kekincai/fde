@@ -1,0 +1,232 @@
+{
+  "anonymous": {
+    "status": 401,
+    "body": {
+      "error": "ログインが必要です。"
+    }
+  },
+  "member": {
+    "status": 403,
+    "body": {
+      "error": "管理者権限が必要です。"
+    }
+  },
+  "week": {
+    "status": 200,
+    "body": {
+      "days": 7,
+      "metrics": {
+        "page_views": 1,
+        "article_opens": 1,
+        "source_clicks": 1,
+        "visitors": 4,
+        "previous_page_views": 0,
+        "previous_visitors": 0,
+        "last_event_at": "<time>"
+      },
+      "users": {
+        "total_users": 4,
+        "new_users": 4
+      },
+      "trend": [
+        {
+          "day": "<day>",
+          "page_views": 0,
+          "article_opens": 0,
+          "source_clicks": 0,
+          "visitors": 0
+        },
+        {
+          "day": "<day>",
+          "page_views": 0,
+          "article_opens": 0,
+          "source_clicks": 0,
+          "visitors": 0
+        },
+        {
+          "day": "<day>",
+          "page_views": 0,
+          "article_opens": 0,
+          "source_clicks": 0,
+          "visitors": 0
+        },
+        {
+          "day": "<day>",
+          "page_views": 0,
+          "article_opens": 0,
+          "source_clicks": 0,
+          "visitors": 0
+        },
+        {
+          "day": "<day>",
+          "page_views": 0,
+          "article_opens": 0,
+          "source_clicks": 0,
+          "visitors": 0
+        },
+        {
+          "day": "<day>",
+          "page_views": 0,
+          "article_opens": 0,
+          "source_clicks": 0,
+          "visitors": 0
+        },
+        {
+          "day": "<day>",
+          "page_views": 1,
+          "article_opens": 1,
+          "source_clicks": 1,
+          "visitors": 4
+        }
+      ],
+      "popularArticles": [
+        {
+          "id": "<id-4>",
+          "title": "How Acme Bank deploys ChatGPT Enterprise for customer support in production",
+          "source_name": "OpenAI News",
+          "opens": 1,
+          "source_clicks": 1,
+          "saves": 1,
+          "readers": 2
+        },
+        {
+          "id": "<id-5>",
+          "title": "三井住友銀行、生成AIエージェントを本番導入 問い合わせ対応を40%短縮",
+          "source_name": "Publickey",
+          "opens": 0,
+          "source_clicks": 0,
+          "saves": 1,
+          "readers": 1
+        }
+      ],
+      "sections": [
+        {
+          "section": "research",
+          "views": 120,
+          "visitors": 1
+        },
+        {
+          "section": "action",
+          "views": 1,
+          "visitors": 1
+        }
+      ],
+      "devices": [
+        {
+          "device_type": "mobile",
+          "views": 1,
+          "visitors": 1
+        }
+      ],
+      "referrers": [
+        {
+          "referrer": "news.example.com",
+          "views": 1,
+          "visitors": 1
+        }
+      ],
+      "timeBands": [
+        {
+          "time_band": "12–17時",
+          "views": 1,
+          "visitors": 1
+        }
+      ],
+      "inventory": {
+        "published_articles": 5,
+        "suppressed_articles": 0,
+        "active_sources": 2,
+        "latest_article_at": "<time>"
+      },
+      "ingest": {
+        "successful_runs": 2,
+        "failed_runs": 0,
+        "new_articles": 5,
+        "successRate": 100
+      },
+      "sourceHealth": [
+        {
+          "id": "ai-native-fde-career",
+          "name": "AI Native Careers",
+          "last_success_at": null,
+          "consecutive_failures": 0
+        },
+        {
+          "id": "aws-architecture",
+          "name": "AWS Architecture Blog",
+          "last_success_at": null,
+          "consecutive_failures": 0
+        },
+        {
+          "id": "aws-genai-customer-stories",
+          "name": "AWS Generative AI Customer Stories",
+          "last_success_at": null,
+          "consecutive_failures": 0
+        },
+        {
+          "id": "aws-genai-lifecycle",
+          "name": "AWS Generative AI Lifecycle",
+          "last_success_at": null,
+          "consecutive_failures": 0
+        },
+        {
+          "id": "aws-ml",
+          "name": "AWS Machine Learning Blog",
+          "last_success_at": null,
+          "consecutive_failures": 0
+        },
+        {
+          "id": "aws-move-to-ai",
+          "name": "AWS Move to AI Modernization",
+          "last_success_at": null,
+          "consecutive_failures": 0
+        },
+        {
+          "id": "youtube-aws",
+          "name": "AWS YouTube",
+          "last_success_at": null,
+          "consecutive_failures": 0
+        },
+        {
+          "id": "aws-japan-blog",
+          "name": "AWS ブログ（日本）",
+          "last_success_at": null,
+          "consecutive_failures": 0
+        },
+        {
+          "id": "aws-agentcore-release-notes",
+          "name": "Amazon Bedrock AgentCore Release Notes",
+          "last_success_at": null,
+          "consecutive_failures": 0
+        },
+        {
+          "id": "anthropic-careers",
+          "name": "Anthropic Careers",
+          "last_success_at": null,
+          "consecutive_failures": 0
+        },
+        {
+          "id": "anthropic-enterprise-guide",
+          "name": "Anthropic Enterprise AI Transformation",
+          "last_success_at": null,
+          "consecutive_failures": 0
+        },
+        {
+          "id": "anthropic-news",
+          "name": "Anthropic News",
+          "last_success_at": null,
+          "consecutive_failures": 0
+        }
+      ]
+    }
+  },
+  "fallbackDays": 30,
+  "fallbackTrendDays": 30,
+  "statusAsAdmin": 200,
+  "statusAsMember": {
+    "status": 403,
+    "body": {
+      "error": "管理者権限が必要です。"
+    }
+  }
+}

@@ -10,7 +10,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "lint": "eslint .",
-    "test": "node --import tsx --test \"worker/**/*.test.ts\" \"src/**/*.test.ts\"",
+    "test": "node --import tsx --test \"worker/**/*.test.ts\" \"src/**/*.test.ts\" \"test/**/*.test.ts\"",
     "cf:dev": "npm run build && wrangler dev",
     "cf:deploy": "npm run build && wrangler deploy",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",

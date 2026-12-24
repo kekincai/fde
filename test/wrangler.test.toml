@@ -1,0 +1,16 @@
+# Bindings for the contract tests (test/support/platform.ts): a local D1 with the real migrations
+# and a local KV. Everything else the Worker uses (Workers AI, the Queue, static assets) is faked.
+name = "fde-radar-test"
+main = "../worker/index.ts"
+compatibility_date = "2026-08-09"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "fde-radar"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "../migrations"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "fde-radar-test-cache"

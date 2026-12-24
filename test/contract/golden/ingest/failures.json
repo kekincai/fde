@@ -1,0 +1,113 @@
+{
+  "steps": [
+    {
+      "label": "5xx, first delivery: the Queue will retry, nothing is recorded",
+      "outcome": "retry",
+      "id": "palantir-blog",
+      "consecutive_failures": 0,
+      "backoff_seconds": null,
+      "error_runs": 0,
+      "last_error": null
+    },
+    {
+      "label": "5xx, last delivery: one failed run",
+      "outcome": "retry",
+      "id": "palantir-blog",
+      "consecutive_failures": 1,
+      "backoff_seconds": 120,
+      "error_runs": 1,
+      "last_error": "Palantir Blog: HTTP 500"
+    },
+    {
+      "label": "403, second failed run: still retried",
+      "outcome": "retry",
+      "id": "palantir-blog",
+      "consecutive_failures": 2,
+      "backoff_seconds": 240,
+      "error_runs": 2,
+      "last_error": "Palantir Blog: HTTP 403; manual review required"
+    },
+    {
+      "label": "403, third failed run: manual review, seven days",
+      "outcome": "ack",
+      "id": "palantir-blog",
+      "consecutive_failures": 3,
+      "backoff_seconds": 604800,
+      "error_runs": 3,
+      "last_error": "Palantir Blog: HTTP 403; manual review required"
+    },
+    {
+      "label": "429 with Retry-After: deferred, not retried",
+      "outcome": "ack",
+      "id": "databricks-blog",
+      "consecutive_failures": 1,
+      "backoff_seconds": 120,
+      "error_runs": 1,
+      "last_error": "Databricks Blog: HTTP 429"
+    },
+    {
+      "label": "arXiv 429: at least six hours",
+      "outcome": "ack",
+      "id": "arxiv-fde-research",
+      "consecutive_failures": 1,
+      "backoff_seconds": 21600,
+      "error_runs": 1,
+      "last_error": "arXiv FDE-adjacent: HTTP 429"
+    },
+    {
+      "label": "YouTube feed and channel page both 404: deferred six hours",
+      "outcome": "ack",
+      "id": "youtube-anthropic",
+      "consecutive_failures": 1,
+      "backoff_seconds": 21600,
+      "error_runs": 1,
+      "last_error": "Anthropic YouTube: HTTP 404"
+    },
+    {
+      "label": "401: permanent at once",
+      "outcome": "ack",
+      "id": "azure-blog",
+      "consecutive_failures": 1,
+      "backoff_seconds": 604800,
+      "error_runs": 1,
+      "last_error": "Microsoft Azure Blog: HTTP 401; manual review required"
+    }
+  ],
+  "requests": [
+    {
+      "to": "palantir-blog:feed"
+    },
+    {
+      "to": "palantir-blog:feed"
+    },
+    {
+      "to": "palantir-blog:feed"
+    },
+    {
+      "to": "palantir-blog:feed"
+    },
+    {
+      "to": "databricks-blog:feed"
+    },
+    {
+      "to": "arxiv-fde-research:feed"
+    },
+    {
+      "to": "youtube-anthropic:feed"
+    },
+    {
+      "to": "youtube-anthropic:feed",
+      "youtubeRetry": true
+    },
+    {
+      "to": "youtube-anthropic:videos"
+    },
+    {
+      "to": "youtube-anthropic:videos",
+      "youtubeRetry": true
+    },
+    {
+      "to": "azure-blog:feed"
+    }
+  ]
+}

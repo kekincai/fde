@@ -1,0 +1,88 @@
+{
+  "noName": {
+    "status": 400,
+    "body": {
+      "error": "表示名を入力してください。"
+    }
+  },
+  "options": {
+    "status": 200,
+    "challengeStore": "d1",
+    "rp": {
+      "name": "FDE Radar",
+      "id": "fde.test"
+    },
+    "userName": "新しい 読者",
+    "userDisplayName": "新しい 読者",
+    "pubKeyCredParams": [
+      {
+        "alg": -7,
+        "type": "public-key"
+      },
+      {
+        "alg": -257,
+        "type": "public-key"
+      }
+    ],
+    "authenticatorSelection": {
+      "residentKey": "required",
+      "userVerification": "required",
+      "requireResidentKey": true
+    },
+    "attestation": "none",
+    "stored": [
+      {
+        "kind": "register",
+        "display_name": "新しい 読者"
+      }
+    ]
+  },
+  "loginOptions": {
+    "status": 200,
+    "rpId": "fde.test",
+    "userVerification": "required"
+  },
+  "registerMissing": {
+    "status": 400,
+    "body": {
+      "error": "登録情報が不足しています。"
+    }
+  },
+  "registerExpired": {
+    "status": 400,
+    "body": {
+      "error": "登録の有効時間が切れました。もう一度お試しください。"
+    }
+  },
+  "loginMissing": {
+    "status": 400,
+    "body": {
+      "error": "ログイン情報が不足しています。"
+    }
+  },
+  "loginExpired": {
+    "status": 400,
+    "body": {
+      "error": "ログインの有効時間が切れました。もう一度お試しください。"
+    }
+  },
+  "attempts": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    429
+  ],
+  "limited": {
+    "status": 429,
+    "body": {
+      "error": "試行回数が多すぎます。しばらく待ってからお試しください。"
+    }
+  }
+}
