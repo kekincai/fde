@@ -71,8 +71,13 @@ test('日報は優先度・要約・取得健康度を含む', () => {
   assert.match(email.text, /AI導入の実務/);
 });
 
-test('the cron strings the scheduled handler dispatches on are the ones wrangler.toml schedules', () => {
+test('every cron wrangler.toml schedules is one the scheduled handler dispatches on', () => {
   const toml = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
   const crons = JSON.parse(toml.match(/^crons\s*=\s*(\[.*\])$/m)?.[1] ?? '[]') as string[];
-  assert.deepEqual([...crons].sort(), [DAILY_DIGEST_CRON, INGEST_DISPATCH_CRON, INGEST_HEALTH_CRON].sort());
+  const handled = [DAILY_DIGEST_CRON, INGEST_DISPATCH_CRON, INGEST_HEALTH_CRON];
+  assert.deepEqual(crons.filter((cron) => !handled.includes(cron)), []);
+  // Collection and its health check must always be scheduled. The daily digest is
+  // optional: its schedule was switched off on 2026-12-03 and the handler stays for
+  // the manual test send (`POST /api/ingest/email/test`).
+  for (const required of [INGEST_DISPATCH_CRON, INGEST_HEALTH_CRON]) assert.ok(crons.includes(required), required);
 });
