@@ -18,9 +18,9 @@
 | D10 | 主题层、日本视角、优先级、地域、排序、频道 | 前后端各一份 | `shared/taxonomy.ts` | ✅ |
 | D11 | 分析事件名、版面、设备类型 | 前后端各一份 | `shared/analytics.ts` | ✅ |
 | D12 | 站点名、域名 | 前端文件被 Worker 反向引用；`ＦＤＥレーダー` 字面量 7 处 | `shared/site.ts` | 🔧 字面量待清 |
-| D13 | 来源配置的默认值（`?? 'required'` ×4、`?? 20` ×3、`enabled !== false` ×4） | 每个使用处各自兜底 | 登记表定义时一次性补全 | 🔧 |
-| D14 | 来源配置的读取 | 同时读 D1 行和登记表再合并 | 配置只来自登记表，D1 只存运行状态 | 🔧 |
-| D15 | 针对单个来源的特例（arXiv 退避、Qiita 解析、Yahoo 过滤） | 按来源 id 写死在管线和解析器里 | 登记表上的字段 | 🔧 |
+| D13 | 来源配置的默认值（`?? 'required'` ×4、`?? 20` ×3、`enabled !== false` ×4） | 每个使用处各自兜底 | `ingest/sourceRegistry.ts` `defineSource()` | ✅ |
+| D14 | 来源配置的读取 | 一半字段读 D1 行、一半读登记表再合并；运行状态混在配置类型里 | 配置只来自登记表；运行状态是独立的 `SourceState` | ✅ |
+| D15 | 针对单个来源的特例（arXiv 条目上限与限流冷却、Qiita 响应格式、Yahoo 综合新闻过滤） | 按来源 id 写死在管线和解析器里 | 登记表上的字段 `feedEntryLimit` `rateLimitCooldownHours` `apiFormat` `generalNews` | ✅ |
 | D16 | 接口响应类型 | 前端手写 `ApiArticle` 等，Worker 端无类型 | `shared/api.ts` | 🔧 |
 | D17 | 前端里的接口地址 | 散在 8 个文件 | `src/lib/api.ts` | 🔧 |
 | D18 | 分析版面（section）的推导 | `RadarApp` 里 3 处 | 一个函数 | 🔧 |
@@ -31,7 +31,7 @@
 | 问题 | 现有做法 | 规范做法 | 状态 |
 |---|---|---|---|
 | 路由鉴权 | 内联 `if` | 路由守卫中间件 | ✅ |
-| SQL 批量写 | `for` + `slice(…, 20)`、`chunks(…, 50)`、`chunks(…, 90)` | `platform/d1.ts`；批大小有注释说明来源 | 🔧 `sources.ts` 里还有两处手写切片 |
+| SQL 批量写 | `for` + `slice(…, 20)`、`chunks(…, 50)`、`chunks(…, 90)` | `platform/d1.ts` 的 `chunks` / `runInBatches` | ✅ |
 | 日志 | 大多是 `console.error({ event, … })` 结构化；`semantic review failed` 一处是纯字符串 | 全部结构化 | 🔧 |
 | 错误响应 | 公开读接口 503 + 空数据；账户接口 `{ error }`；分析接口 `{ ok: false }` | 属于对外契约，保持 | 不改 |
 | 快照/缓存 | KV 快照（总览、覆盖）+ Cache API（公开读）+ 浏览器 `no-cache` | 各有明确用途，已在架构地图登记 | 不改 |

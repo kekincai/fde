@@ -15,7 +15,7 @@ import { itemTimeConfidence } from './enrich';
 import { fetchSourceItems, type FetchFailure, type FetchRequest } from './fetchSource';
 import { publishArticle, publishedTimeCorrection } from './publish';
 import { evaluateCandidate, isBeforePublicBaseline, reviewWithWorkersAI, type SemanticDecision } from './review';
-import { markSourceFailure, markSourceSuccess } from './sources';
+import { markSourceFailure, markSourceSuccess, type TrackedSource } from './sources';
 import type { SourceRecord } from './sourceRegistry';
 
 type IngestEnv = Pick<Env, 'DB' | 'AI' | 'HYPERDRIVE' | 'ARCHIVE'>;
@@ -81,7 +81,7 @@ async function processCandidate(env: IngestEnv, source: SourceRecord, candidate:
     return;
   }
   let semantic: SemanticDecision | undefined;
-  if ((source.semanticPolicy ?? 'required') === 'required') {
+  if (source.semanticPolicy === 'required') {
     if (run.semanticBudget > 0) run.semanticBudget -= 1;
     else if (run.backlogBudget > 0) run.backlogBudget -= 1;
     else {
@@ -130,16 +130,16 @@ async function recordSourceQuality(db: D1Database, sourceId: string, values: {
     values.semanticRejected, values.published, values.duplicates, values.aiErrors).run();
 }
 
-export async function ingestSource(env: IngestEnv, source: SourceRecord, options: IngestOptions): Promise<{ discovered: number; unique: number }> {
+export async function ingestSource(env: IngestEnv, source: TrackedSource, options: IngestOptions): Promise<{ discovered: number; unique: number }> {
   const startedAt = new Date().toISOString();
   const runId = crypto.randomUUID();
   try {
-    const result = await fetchSourceItems(source, options);
+    const result = await fetchSourceItems(source, options, source.state);
     const previousQuality = await env.DB.prepare(
       `SELECT semantic_reviewed_count FROM source_quality_daily WHERE source_id = ? AND day = ?`
     ).bind(source.id, jstDay()).first<{ semantic_reviewed_count: number }>();
     const run: CandidateRun = {
-      semanticBudget: Math.max(0, (source.dailyItemCap ?? 20) - Number(previousQuality?.semantic_reviewed_count ?? 0)),
+      semanticBudget: Math.max(0, source.dailyItemCap - Number(previousQuality?.semantic_reviewed_count ?? 0)),
       backlogBudget: BACKLOG_REVIEWS_PER_RUN,
       unique: 0, hardRejected: 0, semanticReviewed: 0, semanticRejected: 0, published: 0, duplicates: 0, aiErrors: 0
     };
@@ -180,7 +180,7 @@ export async function ingestSource(env: IngestEnv, source: SourceRecord, options
     // this run's backlog budget. They no longer depend on the item still being in the feed, which
     // most parked items have left.
     const reviewsLeft = () => run.semanticBudget + run.backlogBudget;
-    if ((source.semanticPolicy ?? 'required') === 'required' && reviewsLeft() > 0) {
+    if (source.semanticPolicy === 'required' && reviewsLeft() > 0) {
       const inThisFetch = new Set(prepared.map((entry) => entry.candidateId));
       for (const candidate of await readParkedCandidates(env.DB, source.id, reviewsLeft() + inThisFetch.size)) {
         if (reviewsLeft() <= 0) break;

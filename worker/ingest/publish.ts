@@ -10,7 +10,7 @@ import { sha256 } from '../platform/hash';
 import { candidateStatement, type PreparedItem } from './candidates';
 import { inferIntelligence, inferRelevanceTags } from './enrich';
 import { SEMANTIC_MODEL, type GateDecision, type SemanticDecision } from './review';
-import { collectionStreamFor, type SourceRecord } from './sourceRegistry';
+import type { SourceRecord } from './sourceRegistry';
 
 /**
  * Upserts one article: the row itself, then everything derived from it in a single D1 batch
@@ -101,7 +101,7 @@ export async function publishArticle(
       semantic?.clientFitScore ?? intelligence.clientFitScore, intelligence.priorityScore,
       item.publishedAt, seenAt, item.publishedAt, seenAt, intelligence.timeConfidence,
       semantic?.decision ?? 'rules', semantic?.confidence ?? 1, semantic ? SEMANTIC_MODEL : '',
-      semantic ? seenAt : null, collectionStreamFor(source), chapterId, stored.id
+      semantic ? seenAt : null, source.stream, chapterId, stored.id
     ),
     ...(isNew ? [] : [db.prepare('DELETE FROM articles_fts WHERE article_id = ?').bind(stored.id)]),
     db.prepare(

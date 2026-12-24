@@ -27,7 +27,10 @@ export type FetchMeta = {
 
 export type FetchFailure = Error & { status?: number; retryAfterSeconds?: number };
 
-export async function fetchSourceItems(source: SourceRecord, request: FetchRequest): Promise<{ items: DiscoveredItem[]; meta: FetchMeta }> {
+/** What the primary surface answered last time, sent back so an unchanged feed costs one 304. */
+export type CacheValidators = { etag?: string; lastModified?: string };
+
+export async function fetchSourceItems(source: SourceRecord, request: FetchRequest, validators: CacheValidators = {}): Promise<{ items: DiscoveredItem[]; meta: FetchMeta }> {
   const rssUrl = request.mode === 'backfill' && source.backfillUrl ? source.backfillUrl : source.feedUrl;
   const youtubeVideosUrl = isYoutubeFeedSource(source) ? `${source.homepage.replace(/\/$/, '')}/videos` : undefined;
   const candidates = [
@@ -44,12 +47,12 @@ export async function fetchSourceItems(source: SourceRecord, request: FetchReque
       const requestUrl = request.mode === 'backfill'
         ? buildBackfillUrl(source, candidate.url, request)
         : candidate.url;
-      const result = await fetchWithPolicy(source, requestUrl, request.mode === 'backfill' || !primary);
+      const result = await fetchWithPolicy(source, requestUrl, request.mode === 'backfill' || !primary ? {} : validators);
       if (result.notModified) return { items: [], meta: { ...result, mode: candidate.mode, primary } };
       const discovered = candidate.mode === 'api'
         ? parseApiResponse(source, result.body)
         : candidate.mode === 'rss'
-          ? parseRssResponse(source, result.body, request.mode === 'backfill' || source.id === 'arxiv-fde-research' ? 1_500 : 60)
+          ? parseRssResponse(source, result.body, request.mode === 'backfill' ? 1_500 : undefined)
           : isYoutubeFeedSource(source)
             ? parseYoutubeHtmlResponse(source, result.body)
             : await parseHtmlResponse(source, result.body);
@@ -75,20 +78,20 @@ export async function fetchSourceItems(source: SourceRecord, request: FetchReque
   throw lastError ?? new Error(`${source.name}: no fetch surface configured`);
 }
 
-async function fetchWithPolicy(source: SourceRecord, url: string, unconditional = false): Promise<{ body: string; etag: string | null; lastModified: string | null; notModified?: boolean }> {
+async function fetchWithPolicy(source: SourceRecord, url: string, validators: CacheValidators): Promise<{ body: string; etag: string | null; lastModified: string | null; notModified?: boolean }> {
   const headers = new Headers({
     accept: 'application/atom+xml, application/rss+xml, application/xml, text/xml, application/json, text/html',
     'user-agent': FETCH_USER_AGENT
   });
-  if (!unconditional && source.etag) headers.set('if-none-match', source.etag);
-  if (!unconditional && source.lastModified) headers.set('if-modified-since', source.lastModified);
+  if (validators.etag) headers.set('if-none-match', validators.etag);
+  if (validators.lastModified) headers.set('if-modified-since', validators.lastModified);
   let response = await fetch(url, { headers });
   if (shouldRetryYoutubeFeedFailure(source, { status: response.status })) {
     const retryHeaders = new Headers(headers);
     retryHeaders.set('cache-control', 'no-cache');
     response = await fetch(youtubeFeedRetryUrl(url), { headers: retryHeaders });
   }
-  if (response.status === 304) return { body: '', etag: source.etag ?? null, lastModified: source.lastModified ?? null, notModified: true };
+  if (response.status === 304) return { body: '', etag: validators.etag ?? null, lastModified: validators.lastModified ?? null, notModified: true };
   if (response.status === 429) {
     const failure = new Error(`${source.name}: HTTP 429`) as FetchFailure;
     failure.status = 429;

@@ -1,13 +1,15 @@
 /// <reference types="@cloudflare/workers-types" />
 
 /**
- * The sources table: the registry's configuration mirrored into D1, plus each source's runtime
- * state (cache validators, last success, failures, backoff). Only this module writes it.
+ * The sources table. The registry is the only source of a source's configuration; this table holds
+ * each source's runtime state (cache validators, last success, failures, backoff) and a copy of the
+ * configuration for SQL: the due-check below and the health and admin reports. Only this module
+ * writes it.
  */
-import type { ContentType, SourceKind } from '../../shared/taxonomy';
+import { runInBatches } from '../platform/d1';
 import { isDeferredYoutubeFeedFailure, sourceBackoffSeconds } from './fetchPolicy';
-import type { FetchFailure, FetchMeta } from './fetchSource';
-import { chaptersFor, collectionStreamFor, sourceRegistry, type FdePillar, type SourceRecord } from './sourceRegistry';
+import type { CacheValidators, FetchFailure, FetchMeta } from './fetchSource';
+import { sourceRegistry, type SourceRecord } from './sourceRegistry';
 
 /**
  * The dispatch cron fires every six hours on the minute and a source finishes some seconds later,
@@ -15,32 +17,22 @@ import { chaptersFor, collectionStreamFor, sourceRegistry, type FdePillar, type 
  */
 const POLL_SLACK_MINUTES = 10;
 
-type DbSourceRow = {
-  id: string;
-  name: string;
-  homepage: string;
-  feed_url: string | null;
-  api_url: string | null;
-  fetch_mode: SourceRecord['fetchMode'];
-  language: SourceRecord['language'];
-  country: SourceRecord['country'];
-  source_kind: SourceKind;
-  content_type: ContentType;
-  default_pillar: FdePillar;
-  source_tier: 1 | 2 | 3;
-  source_weight: number;
-  min_fde_score: number;
-  priority: number;
-  poll_interval_minutes: number;
-  etag: string | null;
-  last_modified: string | null;
-  consecutive_failures: number;
-  backoff_until: string | null;
+/** What D1 remembers about a source between runs. */
+export type SourceState = CacheValidators & {
+  /** Collection runs that failed in a row. */
+  consecutiveFailures: number;
 };
+
+/** A source about to be collected: its registry record with its stored state. */
+export type TrackedSource = SourceRecord & { state: SourceState };
 
 const registryById = new Map(sourceRegistry.map((source) => [source.id, source]));
 
-export async function readSources(db: D1Database, sourceIds?: string[], force = false): Promise<SourceRecord[]> {
+/**
+ * The enabled sources to collect, highest priority first: those that are due and not backing off,
+ * or with `force` every one of `sourceIds` regardless.
+ */
+export async function readSources(db: D1Database, sourceIds?: string[], force = false): Promise<TrackedSource[]> {
   const now = new Date().toISOString();
   try {
     const eligibilityClause = force ? '' : `AND (backoff_until IS NULL OR backoff_until <= ?)
@@ -48,53 +40,24 @@ export async function readSources(db: D1Database, sourceIds?: string[], force = 
     const ids = sourceIds?.length ? sourceIds.slice(0, 90) : [];
     const idClause = ids.length ? `AND id IN (${ids.map(() => '?').join(', ')})` : '';
     const result = await db.prepare(
-      `SELECT id, name, homepage, feed_url, api_url, fetch_mode, language, country, source_kind,
-              content_type, default_pillar, source_tier, source_weight, min_fde_score,
-              priority, poll_interval_minutes, etag, last_modified, consecutive_failures, backoff_until
+      `SELECT id, etag, last_modified, consecutive_failures
        FROM sources
        WHERE allowed_fetch = 1 ${eligibilityClause} ${idClause}
        ORDER BY priority DESC`
-    ).bind(...(force ? [] : [now, now]), ...ids).all<DbSourceRow>();
-    return result.results
-      .map((source) => {
-        const registrySource = registryById.get(source.id);
-        return {
-          id: source.id,
-          name: source.name,
-          homepage: source.homepage,
-          feedUrl: source.feed_url ?? undefined,
-          apiUrl: source.api_url ?? undefined,
-          fetchMode: source.fetch_mode,
-          language: source.language,
-          country: source.country,
-          kind: source.source_kind,
-          contentType: source.content_type,
-          defaultPillar: source.default_pillar,
-          sourceTier: source.source_tier,
-          weight: source.source_weight,
-          minScore: source.min_fde_score,
-          parseMode: registrySource?.parseMode,
-          backfillPages: registrySource?.backfillPages,
-          backfillMode: registrySource?.backfillMode,
-          backfillUrl: registrySource?.backfillUrl,
-          stream: registrySource ? collectionStreamFor(registrySource) : 'production-pattern',
-          semanticPolicy: registrySource?.semanticPolicy ?? 'required',
-          dailyItemCap: registrySource?.dailyItemCap ?? 20,
-          includeTerms: registrySource?.includeTerms,
-          excludeTerms: registrySource?.excludeTerms,
-          fixedChapter: registrySource?.fixedChapter,
-          linkSelector: registrySource?.linkSelector,
-          anchoredEntries: registrySource?.anchoredEntries,
-          priority: source.priority,
-          pollIntervalMinutes: source.poll_interval_minutes,
-          etag: source.etag ?? undefined,
-          lastModified: source.last_modified ?? undefined,
-          consecutiveFailures: source.consecutive_failures,
-          backoffUntil: source.backoff_until ?? undefined
-        };
-      });
+    ).bind(...(force ? [] : [now, now]), ...ids).all<{ id: string; etag: string | null; last_modified: string | null; consecutive_failures: number }>();
+    return result.results.flatMap((row) => {
+      const source = registryById.get(row.id);
+      // A row whose source has left the registry, or was disabled since the last sync, is not collected.
+      if (!source?.enabled) return [];
+      return [{
+        ...source,
+        state: { etag: row.etag ?? undefined, lastModified: row.last_modified ?? undefined, consecutiveFailures: row.consecutive_failures }
+      }];
+    });
   } catch {
-    return sourceRegistry.filter((source) => source.enabled !== false && (!sourceIds?.length || sourceIds.includes(source.id)));
+    return sourceRegistry
+      .filter((source) => source.enabled && (!sourceIds?.length || sourceIds.includes(source.id)))
+      .map((source) => ({ ...source, state: { consecutiveFailures: 0 } }));
   }
 }
 
@@ -128,14 +91,11 @@ export async function syncSourceRegistry(db: D1Database): Promise<void> {
     source.id, source.name, source.homepage, source.feedUrl ?? null, source.apiUrl ?? null,
     source.fetchMode, source.language, source.country, source.kind, source.contentType,
     source.defaultPillar, source.sourceTier, source.weight, source.minScore, source.priority,
-    source.pollIntervalMinutes, source.enabled === false ? 0 : 1,
+    source.pollIntervalMinutes, source.enabled ? 1 : 0,
     new Date().toISOString().slice(0, 10), new Date().toISOString().slice(0, 10),
-    collectionStreamFor(source), source.semanticPolicy ?? 'required', source.dailyItemCap ?? 20,
-    JSON.stringify(chaptersFor(source))
+    source.stream, source.semanticPolicy, source.dailyItemCap, JSON.stringify(source.chapters)
   ));
-  for (let index = 0; index < statements.length; index += 20) {
-    await db.batch(statements.slice(index, index + 20));
-  }
+  await runInBatches(db, statements, 20);
   // A source deleted from the registry file (rather than set to enabled: false) must stop too.
   const known = sourceRegistry.map((source) => source.id);
   await db.prepare(
@@ -144,21 +104,22 @@ export async function syncSourceRegistry(db: D1Database): Promise<void> {
   ).bind(JSON.stringify(known)).run();
 }
 
-export async function markSourceSuccess(db: D1Database, source: SourceRecord, meta: FetchMeta): Promise<void> {
+export async function markSourceSuccess(db: D1Database, source: TrackedSource, meta: FetchMeta): Promise<void> {
   await db.prepare(
     `UPDATE sources SET etag = ?, last_modified = ?, last_success_at = ?, consecutive_failures = 0,
      last_error_at = NULL, backoff_until = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`
   ).bind(
-    meta.primary ? meta.etag ?? source.etag ?? null : source.etag ?? null,
-    meta.primary ? meta.lastModified ?? source.lastModified ?? null : source.lastModified ?? null,
+    meta.primary ? meta.etag ?? source.state.etag ?? null : source.state.etag ?? null,
+    meta.primary ? meta.lastModified ?? source.state.lastModified ?? null : source.state.lastModified ?? null,
     new Date().toISOString(), source.id
   ).run();
 }
 
-export async function markSourceFailure(db: D1Database, source: SourceRecord, failure: FetchFailure): Promise<void> {
-  const attempts = (source.consecutiveFailures ?? 0) + 1;
-  const minimumSeconds = (source.id === 'arxiv-fde-research' && failure.status === 429)
-    || isDeferredYoutubeFeedFailure(source, failure) ? 6 * 3_600 : 60;
+export async function markSourceFailure(db: D1Database, source: TrackedSource, failure: FetchFailure): Promise<void> {
+  const attempts = source.state.consecutiveFailures + 1;
+  const cooldownHours = failure.status === 429 ? source.rateLimitCooldownHours ?? 0
+    : isDeferredYoutubeFeedFailure(source, failure) ? 6 : 0;
+  const minimumSeconds = Math.max(60, cooldownHours * 3_600);
   const delaySeconds = sourceBackoffSeconds(failure, attempts, minimumSeconds);
   await db.prepare(
     `UPDATE sources SET last_error_at = ?, consecutive_failures = ?, backoff_until = ?,
@@ -168,9 +129,7 @@ export async function markSourceFailure(db: D1Database, source: SourceRecord, fa
 
 /** Forgets the stored cache validators so the next run fetches unconditionally. */
 export async function resetValidators(db: D1Database, sourceIds: string[]): Promise<void> {
-  for (let index = 0; index < sourceIds.length; index += 20) {
-    await db.batch(sourceIds.slice(index, index + 20).map((sourceId) =>
-      db.prepare('UPDATE sources SET etag = NULL, last_modified = NULL WHERE id = ?').bind(sourceId)
-    ));
-  }
+  await runInBatches(db, sourceIds.map((sourceId) =>
+    db.prepare('UPDATE sources SET etag = NULL, last_modified = NULL WHERE id = ?').bind(sourceId)
+  ), 20);
 }

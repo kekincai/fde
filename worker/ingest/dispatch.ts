@@ -19,7 +19,7 @@ export async function dispatchManually(env: DispatchEnv, requested?: string[]): 
   await syncSourceRegistry(env.DB);
   const sourceIds = requested?.length
     ? requested
-    : sourceRegistry.filter((source) => source.enabled !== false).map((source) => source.id);
+    : sourceRegistry.filter((source) => source.enabled).map((source) => source.id);
   await resetValidators(env.DB, sourceIds);
   await env.INGEST_QUEUE.sendBatch(sourceIds.map((sourceId) => ({ body: { sourceIds: [sourceId], reason: 'manual' as const } })));
   return { queued: sourceIds.length, sourceIds };
@@ -35,7 +35,7 @@ export async function dispatchBackfill(env: DispatchEnv, request: BackfillReques
   const requested = new Set(request.sourceIds ?? []);
   const requestedPages = request.pages?.filter((page) => Number.isInteger(page) && page > 0);
   const sources = sourceRegistry.filter((source) =>
-    source.enabled !== false
+    source.enabled
     && Boolean(source.backfillPages)
     && (!requested.size || requested.has(source.id))
   );

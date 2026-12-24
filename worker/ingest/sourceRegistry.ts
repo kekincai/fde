@@ -5,7 +5,8 @@ import type { ChapterId } from '../articles/chapters';
 export type FdePillar = CorePillar | 'Japan';
 export type CollectionStream = 'official-change' | 'customer-outcome' | 'production-pattern' | 'japan-government' | 'japan-enterprise' | 'field-note' | 'research' | 'report' | 'talent' | 'video';
 
-export type SourceRecord = {
+/** One source as it is written in the registry below. Optional settings have defaults (see defineSource). */
+export type SourceDefinition = {
   id: string;
   name: string;
   homepage: string;
@@ -24,18 +25,19 @@ export type SourceRecord = {
   minScore: number;
   priority: number;
   pollIntervalMinutes: number;
-  etag?: string;
-  lastModified?: string;
-  consecutiveFailures?: number;
-  backoffUntil?: string;
+  /** Default true. A disabled source stays listed but is never fetched. */
   enabled?: boolean;
   backfillPages?: number;
   backfillMode?: 'feed-window' | 'api-page' | 'feed-page';
+  /** Default: derived from kind, country and content type. */
   stream?: CollectionStream;
+  /** Default 'required': every candidate that passes the Hard Gate goes to the semantic review. */
   semanticPolicy?: 'required' | 'none';
+  /** Semantic reviews per JST day. Default 20. */
   dailyItemCap?: number;
   includeTerms?: string[];
   excludeTerms?: string[];
+  /** Chapters this source is expected to fill. Default: derived from kind and default pillar. */
   chapters?: ChapterId[];
   fixedChapter?: ChapterId;
   /** HTML listing only: CSS selector for item links. Defaults to `main a[href]`; set it for pages without <main>. */
@@ -45,10 +47,33 @@ export type SourceRecord = {
    * keep each entry's #anchor as its identity, and title date-only entries from their first sentence.
    */
   anchoredEntries?: boolean;
+  /** Feed entries read per scheduled fetch. Default 60; a combined subject feed (arXiv) needs far more. */
+  feedEntryLimit?: number;
+  /** API responses are job boards (`jobs[]`) unless the source says otherwise. */
+  apiFormat?: 'qiita';
+  /** A general news feed: keep only items whose title names AI and whose text is about delivery or quality. */
+  generalNews?: boolean;
+  /** After an HTTP 429, leave the source alone for at least this many hours (default: one minute). */
+  rateLimitCooldownHours?: number;
 };
 
-export function collectionStreamFor(source: SourceRecord): CollectionStream {
-  if (source.stream) return source.stream;
+/** A source with every default filled in: what the pipeline reads. */
+export type SourceRecord = SourceDefinition
+  & Required<Pick<SourceDefinition, 'enabled' | 'stream' | 'semanticPolicy' | 'dailyItemCap' | 'chapters'>>;
+
+/** The one place a source's defaults are decided. */
+export function defineSource(definition: SourceDefinition): SourceRecord {
+  return {
+    ...definition,
+    enabled: definition.enabled ?? true,
+    stream: definition.stream ?? defaultStream(definition),
+    semanticPolicy: definition.semanticPolicy ?? 'required',
+    dailyItemCap: definition.dailyItemCap ?? 20,
+    chapters: definition.chapters?.length ? definition.chapters : defaultChapters(definition)
+  };
+}
+
+function defaultStream(source: SourceDefinition): CollectionStream {
   if (source.kind === 'research') return 'research';
   if (source.kind === 'report') return 'report';
   if (source.kind === 'careers') return 'talent';
@@ -61,8 +86,7 @@ export function collectionStreamFor(source: SourceRecord): CollectionStream {
   return 'production-pattern';
 }
 
-export function chaptersFor(source: SourceRecord): ChapterId[] {
-  if (source.chapters?.length) return source.chapters;
+function defaultChapters(source: SourceDefinition): ChapterId[] {
   if (source.kind === 'careers') return ['organization.talent', 'organization.fde'];
   if (source.kind === 'research') return ['build.agent', 'govern.evaluation', 'govern.security'];
   if (source.kind === 'report') return ['organization.ai-native', 'organization.change'];
@@ -79,7 +103,7 @@ const youtubeFeed = (channelId: string) => `https://www.youtube.com/feeds/videos
 
 // Registry policy: first-party and public feeds first. Source authority controls
 // review priority, but never substitutes for article-level FDE relevance.
-export const sourceRegistry: SourceRecord[] = [
+const definitions: SourceDefinition[] = [
   { id: 'openai-news', name: 'OpenAI News', homepage: 'https://openai.com/news/', feedUrl: 'https://openai.com/news/rss.xml', fetchMode: 'rss', language: 'en', country: 'GLOBAL', kind: 'official', contentType: 'news', defaultPillar: 'Customer', sourceTier: 1, weight: 100, minScore: 45, priority: 100, pollIntervalMinutes: 180, backfillPages: 12, backfillMode: 'feed-window', stream: 'official-change', semanticPolicy: 'required', dailyItemCap: 20, chapters: ['customer.problem', 'customer.use-case', 'customer.process', 'customer.roi', 'build.agent', 'build.integration', 'govern.security', 'govern.privacy', 'organization.ai-native'] },
   // The customer-stories listing blocks automated access. Its articles are
   // already present in the official OpenAI News RSS, so collect them there
@@ -172,11 +196,11 @@ export const sourceRegistry: SourceRecord[] = [
   { id: 'ai-native-fde-career', name: 'AI Native Careers', homepage: 'https://www.ai-native.jp/careers/forward-deployed-engineer', fetchMode: 'html', parseMode: 'page', language: 'ja', country: 'JP', kind: 'careers', contentType: 'career', defaultPillar: 'Japan', sourceTier: 1, weight: 94, minScore: 38, priority: 94, pollIntervalMinutes: 720 },
   // TokyoDev returns HTTP 403 to automated requests (checked 2026-12-16). Access limits are not bypassed.
   { id: 'tokyodev-ai-jobs', name: 'TokyoDev', homepage: 'https://www.tokyodev.com/jobs', fetchMode: 'html', parseMode: 'listing', language: 'en', country: 'JP', kind: 'careers', contentType: 'career', defaultPillar: 'Japan', sourceTier: 2, weight: 82, minScore: 50, priority: 80, pollIntervalMinutes: 720, enabled: false },
-  { id: 'qiita-fde', name: 'Qiita FDE実践', homepage: 'https://qiita.com/', apiUrl: 'https://qiita.com/api/v2/items?per_page=30&query=%28%22%E7%94%9F%E6%88%90AI%22%20OR%20LLM%29%20%28%E6%9C%AC%E7%95%AA%20OR%20%E5%B0%8E%E5%85%A5%20OR%20%E9%81%8B%E7%94%A8%20OR%20%E8%A9%95%E4%BE%A1%20OR%20%E3%82%BB%E3%82%AD%E3%83%A5%E3%83%AA%E3%83%86%E3%82%A3%29', fetchMode: 'api', language: 'ja', country: 'JP', kind: 'community', contentType: 'blog', defaultPillar: 'Japan', sourceTier: 3, weight: 76, minScore: 55, priority: 76, pollIntervalMinutes: 360, backfillPages: 20, backfillMode: 'api-page', stream: 'field-note', semanticPolicy: 'required', dailyItemCap: 8 },
+  { id: 'qiita-fde', name: 'Qiita FDE実践', homepage: 'https://qiita.com/', apiUrl: 'https://qiita.com/api/v2/items?per_page=30&query=%28%22%E7%94%9F%E6%88%90AI%22%20OR%20LLM%29%20%28%E6%9C%AC%E7%95%AA%20OR%20%E5%B0%8E%E5%85%A5%20OR%20%E9%81%8B%E7%94%A8%20OR%20%E8%A9%95%E4%BE%A1%20OR%20%E3%82%BB%E3%82%AD%E3%83%A5%E3%83%AA%E3%83%86%E3%82%A3%29', fetchMode: 'api', language: 'ja', country: 'JP', kind: 'community', contentType: 'blog', defaultPillar: 'Japan', sourceTier: 3, weight: 76, minScore: 55, priority: 76, pollIntervalMinutes: 360, backfillPages: 20, backfillMode: 'api-page', stream: 'field-note', semanticPolicy: 'required', dailyItemCap: 8, apiFormat: 'qiita' },
   { id: 'zenn-enterprise-ai', name: 'Zenn', homepage: 'https://zenn.dev/topics/%E7%94%9F%E6%88%90ai', feedUrl: 'https://zenn.dev/topics/%E7%94%9F%E6%88%90ai/feed', fetchMode: 'rss', language: 'ja', country: 'JP', kind: 'community', contentType: 'blog', defaultPillar: 'Japan', sourceTier: 3, weight: 75, minScore: 55, priority: 75, pollIntervalMinutes: 360, backfillPages: 1, backfillMode: 'feed-window' },
   // The topics feed carries headlines only, with no summary, and general news is out of scope: it has
   // produced no candidate since it was added. Kept in the directory, not polled.
-  { id: 'yahoo-japan-it', name: 'Yahoo!ニュース IT', homepage: 'https://news.yahoo.co.jp/categories/it', feedUrl: 'https://news.yahoo.co.jp/rss/topics/it.xml', fetchMode: 'rss', language: 'ja', country: 'JP', kind: 'media', contentType: 'news', defaultPillar: 'Japan', sourceTier: 3, weight: 70, minScore: 58, priority: 70, pollIntervalMinutes: 180, backfillPages: 1, backfillMode: 'feed-window', enabled: false },
+  { id: 'yahoo-japan-it', name: 'Yahoo!ニュース IT', homepage: 'https://news.yahoo.co.jp/categories/it', feedUrl: 'https://news.yahoo.co.jp/rss/topics/it.xml', fetchMode: 'rss', language: 'ja', country: 'JP', kind: 'media', contentType: 'news', defaultPillar: 'Japan', sourceTier: 3, weight: 70, minScore: 58, priority: 70, pollIntervalMinutes: 180, backfillPages: 1, backfillMode: 'feed-window', generalNews: true, enabled: false },
 
   // Japanese editions of the cloud vendors' blogs: domestic customer cases and Japanese-language guidance
   // that the global feeds do not carry.
@@ -188,7 +212,7 @@ export const sourceRegistry: SourceRecord[] = [
   // The search API intermittently rate-limits shared Workers egress. Use the
   // official daily, CDN-cached subject feed for scheduled collection and keep
   // the query endpoint only for explicit historical backfills.
-  { id: 'arxiv-fde-research', name: 'arXiv FDE-adjacent', homepage: 'https://arxiv.org/', feedUrl: 'https://rss.arxiv.org/rss/cs.AI+cs.CR+cs.CL+cs.SE', backfillUrl: 'https://export.arxiv.org/api/query?search_query=%28all%3A%22agent%20evaluation%22%20OR%20all%3A%22prompt%20injection%22%20OR%20all%3A%22production%20RAG%22%20OR%20all%3A%22enterprise%20AI%20agent%22%29&sortBy=submittedDate&sortOrder=descending&max_results=15', fetchMode: 'rss', language: 'en', country: 'GLOBAL', kind: 'research', contentType: 'paper', defaultPillar: 'Build', sourceTier: 2, weight: 86, minScore: 58, priority: 72, pollIntervalMinutes: 1440, backfillPages: 3, backfillMode: 'api-page', stream: 'research', semanticPolicy: 'required', dailyItemCap: 5, includeTerms: ['agent evaluation', 'agent benchmark', 'agent reliability', 'agent safety', 'human oversight', 'prompt injection', 'RAG evaluation', 'retrieval evaluation', 'production RAG', 'enterprise agent', 'tool security', 'agent observability'] },
+  { id: 'arxiv-fde-research', name: 'arXiv FDE-adjacent', homepage: 'https://arxiv.org/', feedUrl: 'https://rss.arxiv.org/rss/cs.AI+cs.CR+cs.CL+cs.SE', backfillUrl: 'https://export.arxiv.org/api/query?search_query=%28all%3A%22agent%20evaluation%22%20OR%20all%3A%22prompt%20injection%22%20OR%20all%3A%22production%20RAG%22%20OR%20all%3A%22enterprise%20AI%20agent%22%29&sortBy=submittedDate&sortOrder=descending&max_results=15', fetchMode: 'rss', language: 'en', country: 'GLOBAL', kind: 'research', contentType: 'paper', defaultPillar: 'Build', sourceTier: 2, weight: 86, minScore: 58, priority: 72, pollIntervalMinutes: 1440, backfillPages: 3, backfillMode: 'api-page', stream: 'research', semanticPolicy: 'required', dailyItemCap: 5, feedEntryLimit: 1_500, rateLimitCooldownHours: 6, includeTerms: ['agent evaluation', 'agent benchmark', 'agent reliability', 'agent safety', 'human oversight', 'prompt injection', 'RAG evaluation', 'retrieval evaluation', 'production RAG', 'enterprise agent', 'tool security', 'agent observability'] },
   { id: 'stanford-ai-index', name: 'Stanford AI Index', homepage: 'https://hai.stanford.edu/ai-index', fetchMode: 'html', parseMode: 'page', language: 'en', country: 'GLOBAL', kind: 'report', contentType: 'report', defaultPillar: 'Organization', sourceTier: 1, weight: 94, minScore: 40, priority: 86, pollIntervalMinutes: 1440 },
 
   { id: 'youtube-openai', name: 'OpenAI YouTube', homepage: 'https://www.youtube.com/@OpenAI', feedUrl: youtubeFeed('UCXZCJLdBC09xxGZ6gcdrc6A'), fetchMode: 'rss', language: 'en', country: 'GLOBAL', kind: 'video', contentType: 'video', defaultPillar: 'Build', sourceTier: 1, weight: 92, minScore: 58, priority: 84, pollIntervalMinutes: 360, backfillPages: 1, backfillMode: 'feed-window' },
@@ -198,3 +222,5 @@ export const sourceRegistry: SourceRecord[] = [
   { id: 'youtube-cloudflare', name: 'Cloudflare YouTube', homepage: 'https://www.youtube.com/@cloudflare', feedUrl: youtubeFeed('UCgv3xMy6kECn0boYP9d2o-g'), fetchMode: 'rss', language: 'en', country: 'GLOBAL', kind: 'video', contentType: 'video', defaultPillar: 'Deploy', sourceTier: 1, weight: 86, minScore: 60, priority: 78, pollIntervalMinutes: 360, backfillPages: 1, backfillMode: 'feed-window' },
   { id: 'youtube-palantir', name: 'Palantir YouTube', homepage: 'https://www.youtube.com/@palantirtech', feedUrl: youtubeFeed('UCwed6_f0WcDIioXvMQfcP2Q'), fetchMode: 'rss', language: 'en', country: 'GLOBAL', kind: 'video', contentType: 'video', defaultPillar: 'Organization', sourceTier: 1, weight: 90, minScore: 55, priority: 81, pollIntervalMinutes: 360, backfillPages: 1, backfillMode: 'feed-window' }
 ];
+
+export const sourceRegistry: SourceRecord[] = definitions.map(defineSource);

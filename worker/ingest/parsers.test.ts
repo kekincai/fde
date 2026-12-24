@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { parseApiResponse, parseQiitaItem, parseRssResponse, safeIsoDate } from './parsers';
-import type { SourceRecord } from './sourceRegistry';
+import { defineSource, type SourceDefinition } from './sourceRegistry';
 
-const source: SourceRecord = {
+const definition: SourceDefinition = {
   id: 'feed', name: 'Example Feed', homepage: 'https://example.com/', feedUrl: 'https://example.com/feed',
   fetchMode: 'rss', language: 'en', country: 'GLOBAL', kind: 'official', contentType: 'news',
   defaultPillar: 'Build', sourceTier: 1, weight: 90, minScore: 40, priority: 90, pollIntervalMinutes: 360
 };
+const source = defineSource(definition);
 
 const rss = (items: string) => `<?xml version="1.0"?><rss><channel>${items}</channel></rss>`;
 const item = (title: string, description = '', pubDate = 'Tue, 10 Nov 2026 03:00:00 GMT') =>
@@ -91,9 +92,9 @@ test('anchored changelog entries keep a distinct anchor and get a title from the
 
 test('company engineering blogs skip the community pre-filter; individual field notes keep it', () => {
   const post = rss(item('開発をAIに任せるためのコードレビューの再設計'));
-  const fieldNote = { ...source, kind: 'community' as const, country: 'JP' as const, language: 'ja' as const };
-  assert.equal(parseRssResponse(fieldNote, post).length, 0);
-  assert.equal(parseRssResponse({ ...fieldNote, stream: 'japan-enterprise' }, post).length, 1);
+  const fieldNote: SourceDefinition = { ...definition, kind: 'community', country: 'JP', language: 'ja' };
+  assert.equal(parseRssResponse(defineSource(fieldNote), post).length, 0);
+  assert.equal(parseRssResponse(defineSource({ ...fieldNote, stream: 'japan-enterprise' }), post).length, 1);
 });
 
 test('a bold lead-in paragraph becomes the whole title of a dated changelog entry', () => {

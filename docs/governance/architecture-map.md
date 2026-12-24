@@ -74,7 +74,8 @@ flowchart TB
 | KV `snapshot:overview` / `snapshot:coverage` | `articles/siteSummary.ts` | 15 分钟快照 |
 | KV `email:daily:*` / `email:failure-cooldown:*` | `notifications/email.ts` | 发送标记与冷却 |
 | Cache API `fde-public-api` | `articles/routes.ts` | 公开读接口的边缘缓存 |
-| 来源配置（74 个来源） | `ingest/sourceRegistry.ts` | 代码即配置；每次调度同步进 `sources` 表 |
+| 来源配置 | `ingest/sourceRegistry.ts` | 代码即配置，默认值只在 `defineSource()` 里决定一次；管线只读登记表。`sources` 表里的配置列是给 SQL（到期判断、报表）用的副本，每次调度同步 |
+| 来源运行状态（缓存校验值、连续失败次数、退避） | `ingest/sources.ts`（`sources` 表） | 以 `TrackedSource.state` 传给管线 |
 | Cron 字符串 | `worker/schedule.ts` | 与 `wrangler.toml` 的一致性由 `schedule.test.ts` 检查 |
 | 读者端 URL 状态 | `src/components/radar/useRadarState.ts` | 视图与筛选条件都映射到 URL |
 | 读者端会话、收藏、总览、章节覆盖 | `src/components/RadarApp.tsx` | 通过 `PaperProvider` 下发 |
@@ -101,6 +102,7 @@ flowchart LR
 | 每张表只有所有者模块写入 | 同上 |
 | 紙面可见规则只定义一次 | 同上 |
 | `/api/` 路由只注册在路由模块里 | 同上 |
+| 不按来源 id 写特例；来源默认值只在登记表里决定 | 同上 |
 | 所有接口、Cron、Queue 的外部行为不变 | `test/contract/*.contract.test.ts` + golden |
 | Cron 字符串与 `wrangler.toml` 一致 | `worker/schedule.test.ts` |
 | Queue 重试次数与 `wrangler.toml` 一致 | `worker/ingest/fetchPolicy.test.ts` |

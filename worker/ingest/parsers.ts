@@ -6,7 +6,6 @@ import { XMLParser } from 'fast-xml-parser';
 
 import type { ContentType, CorePillar } from '../../shared/taxonomy';
 import { cleanText } from '../platform/text';
-import { collectionStreamFor } from './sourceRegistry';
 import type { SourceRecord } from './sourceRegistry';
 import { AI_PATTERN, DELIVERY_PATTERN, FIELD_PATTERN, QUALITY_PATTERN, ROLE_PATTERN } from './vocabulary';
 import { parseYoutubeChannelPage } from './youtubeFallback';
@@ -55,7 +54,7 @@ export function parseApiResponse(source: SourceRecord, body: string): Discovered
   const json = JSON.parse(body) as { jobs?: Array<Record<string, unknown>> } | Array<Record<string, unknown>>;
   const rawItems = Array.isArray(json) ? json : json.jobs ?? [];
   return rawItems.slice(0, 800).flatMap((item) => {
-    if (source.id === 'qiita-fde') return parseQiitaItem(item);
+    if (source.apiFormat === 'qiita') return parseQiitaItem(item);
     const title = cleanText(String(item.title ?? item.name ?? ''));
     const location = cleanText(String((item.location as Record<string, unknown> | undefined)?.name ?? ''));
     const content = cleanText(String(item.content ?? item.description ?? ''));
@@ -104,7 +103,7 @@ export function parseQiitaItem(item: Record<string, unknown>): DiscoveredItem[] 
   }];
 }
 
-export function parseRssResponse(source: SourceRecord, body: string, maxEntries = 60): DiscoveredItem[] {
+export function parseRssResponse(source: SourceRecord, body: string, maxEntries = source.feedEntryLimit ?? 60): DiscoveredItem[] {
   const parsed = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@_' }).parse(body);
   const entries = parsed.feed?.entry ?? parsed.rss?.channel?.item ?? parsed.channel?.item ?? [];
   const list = Array.isArray(entries) ? entries : [entries];
@@ -127,8 +126,8 @@ export function parseRssResponse(source: SourceRecord, body: string, maxEntries 
     if (!AI_PATTERN.test(haystack) && !ROLE_PATTERN.test(haystack) && source.kind !== 'report') return [];
     // The strict pre-filter is for individual community posts (Qiita, Zenn, DevelopersIO). Company
     // engineering blogs in the japan-enterprise stream go to the Hard Gate and semantic review instead.
-    if (source.kind === 'community' && collectionStreamFor(source) === 'field-note' && !passesCommunityGate(title, haystack)) return [];
-    if (source.id === 'yahoo-japan-it' && !(AI_PATTERN.test(title) && FIELD_PATTERN.test(haystack) && (DELIVERY_PATTERN.test(haystack) || QUALITY_PATTERN.test(haystack)))) return [];
+    if (source.kind === 'community' && source.stream === 'field-note' && !passesCommunityGate(title, haystack)) return [];
+    if (source.generalNews && !(AI_PATTERN.test(title) && FIELD_PATTERN.test(haystack) && (DELIVERY_PATTERN.test(haystack) || QUALITY_PATTERN.test(haystack)))) return [];
     const signalType = inferSignalType(haystack);
     const location = inferLocation(haystack);
     return [{

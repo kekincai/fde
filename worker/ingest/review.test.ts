@@ -7,14 +7,14 @@ import {
   echoesPolicy, evaluateCandidate, isBeforePublicBaseline, reviewWithWorkersAI, SEMANTIC_REVIEW_POLICY,
   SEMANTIC_VETO_POLICY, semanticConfidence, semanticVerdict
 } from './review.ts';
-import { sourceRegistry, type SourceRecord } from './sourceRegistry.ts';
+import { defineSource, sourceRegistry } from './sourceRegistry.ts';
 
-const source: SourceRecord = {
+const source = defineSource({
   id: 'test', name: 'Test', homepage: 'https://example.com', fetchMode: 'rss', language: 'ja',
   country: 'JP', kind: 'media', contentType: 'news', defaultPillar: 'Japan', sourceTier: 2,
   weight: 80, minScore: 45, priority: 80, pollIntervalMinutes: 360,
   stream: 'japan-enterprise', semanticPolicy: 'required'
-};
+});
 
 test('defines FDE positively without unrelated role comparisons', () => {
   assert.match(SEMANTIC_REVIEW_POLICY, /課題発見.*本番導入.*利用定着/);

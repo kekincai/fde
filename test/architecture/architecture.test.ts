@@ -120,3 +120,13 @@ test('the HTTP entry stays an assembly of feature routers', () => {
     assert.match(file, /^worker\/(app\.ts|[a-z]+\/(routes|authRoutes|bookmarks)\.ts)$/, `${file} registers an /api/ route outside a routes module`);
   }
 });
+
+test('what is special about one source is stated in the registry', () => {
+  // No behaviour keyed on a source's id, and no default decided away from defineSource.
+  const outsideRegistry = production.filter((file) => file.startsWith('worker/') && file !== 'worker/ingest/sourceRegistry.ts');
+  for (const file of outsideRegistry) {
+    const text = read(file);
+    assert.doesNotMatch(text, /\bsource\.id\s*[!=]==\s*['"]/, `${file} branches on a source id; add a setting to SourceDefinition instead`);
+    assert.doesNotMatch(text, /\b(?:semanticPolicy|dailyItemCap|stream|enabled)\s*(?:\?\?|[!=]==\s*false)/, `${file} decides a source default; defineSource already did`);
+  }
+});

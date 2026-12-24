@@ -209,8 +209,7 @@ export function evaluateCandidate(source: SourceRecord, item: CandidateText): Ga
   if (source.kind === 'careers' && !hasRole) return { decision: 'reject', score: 20, reasons: ['career-not-fde'] };
 
   const score = Math.min(100, 25 + (hasRole ? 40 : 0) + operationalSignals * 14 + (source.sourceTier === 1 ? 8 : 0));
-  const policy = source.semanticPolicy ?? 'required';
-  if (policy === 'none' || (hasRole && hasCustomer && hasDelivery)) return { decision: 'publish', score, reasons };
+  if (source.semanticPolicy === 'none' || (hasRole && hasCustomer && hasDelivery)) return { decision: 'publish', score, reasons };
   return { decision: 'review', score, reasons };
 }
 
@@ -253,7 +252,7 @@ export async function reviewWithWorkersAI(ai: Ai, source: SourceRecord, item: Ca
     properties: Object.fromEntries(Object.keys(SEMANTIC_VETOES).map((key) => [key, { type: 'boolean' }])),
     required: Object.keys(SEMANTIC_VETOES)
   };
-  const article = `情報源: ${source.name}\n分類ストリーム: ${source.stream ?? 'production-pattern'}\nタイトル: ${item.title}\n概要: ${item.summary.slice(0, 3500)}\nタグ: ${item.tags.join(', ')}\nURL: ${item.url}`;
+  const article = `情報源: ${source.name}\n分類ストリーム: ${source.stream}\nタイトル: ${item.title}\n概要: ${item.summary.slice(0, 3500)}\nタグ: ${item.tags.join(', ')}\nURL: ${item.url}`;
   const [value, vetoValue] = await Promise.all([
     runStructured(ai, `${SEMANTIC_REVIEW_POLICY}\n\nconfidence は decision の確信度を 0〜1、スコアは 0〜100 で答えてください。JSON スキーマに合うデータだけを返してください。`, article, reviewSchema, 600),
     runStructured(ai, SEMANTIC_VETO_POLICY, article, vetoSchema, 120)

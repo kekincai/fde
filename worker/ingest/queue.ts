@@ -21,7 +21,7 @@ export async function consumeIngestBatch(batch: MessageBatch<IngestMessage>, env
     const deferredFailures: string[] = [];
     for (const source of sources) {
       // consecutive_failures only moves once per run, so this is the number of failed runs.
-      const runs = (source.consecutiveFailures ?? 0) + 1;
+      const runs = source.state.consecutiveFailures + 1;
       try {
         await ingestSource(env, source, {
           mode, since: message.body.since, page: message.body.page,
