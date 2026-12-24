@@ -5,7 +5,8 @@
 import { createContext, useContext, type MouseEvent, type ReactNode } from 'react';
 
 import type { Article } from '../../data/articles';
-import { type CoverageChapter, type Overview, type User } from './model';
+import { OPEN_DATA } from '../../lib/api';
+import type { CoverageChapter, Overview, User } from '../../../shared/api';
 import { printPaper } from './print';
 import { REPO_URL, SITE_HOST } from '../../../shared/site';
 import { kanjiNum, paperDate, type Issue } from './typeset';
@@ -118,7 +119,7 @@ export function SiteFooter() {
     <p className="colophon-links">
       <SectionLink to="about">ＦＤＥとは</SectionLink>
       <a href={`${REPO_URL}#privacy`} target="_blank" rel="noreferrer">プライバシー</a>
-      <a href="/api/overview" target="_blank" rel="noreferrer">ＡＰＩ</a>
+      <a href={OPEN_DATA.overview} target="_blank" rel="noreferrer">ＡＰＩ</a>
       <a href={REPO_URL} target="_blank" rel="noreferrer">GitHub</a>
       <button type="button" className="colophon-print" onClick={printPaper}>この面を印刷（ブランケット判）</button>
     </p>

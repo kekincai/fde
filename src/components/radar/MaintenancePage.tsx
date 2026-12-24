@@ -1,14 +1,9 @@
 import { useEffect } from 'react';
 
+import { databaseIsBack } from '../../lib/api';
 import { Daiji, SectionLink } from './Paper';
 
 const CHECK_MS = 60_000;
-
-/** Reads at most one row, and its 404 is never cached, so waiting readers cost D1 almost nothing. */
-async function databaseIsBack(): Promise<boolean> {
-  const response = await fetch('/api/articles/status-check', { cache: 'no-store' });
-  return response.status < 500;
-}
 
 /** Shown instead of a half-empty paper while the article database refuses reads. Reloads once it answers. */
 export default function MaintenancePage() {

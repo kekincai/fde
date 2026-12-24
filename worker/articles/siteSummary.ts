@@ -1,3 +1,4 @@
+import type { CoverageChapter, Overview } from '../../shared/api';
 import type { Env } from '../platform/env';
 import { readSnapshot } from '../platform/snapshot';
 import { channelCondition } from './channels';
@@ -8,8 +9,8 @@ import { visibleArticles } from './visibility';
 const SNAPSHOT_MAX_AGE_MS = 15 * 60_000;
 
 /** The front page's totals, the source list and the last successful collection. */
-export async function readOverview(env: Pick<Env, 'DB' | 'CACHE'>) {
-  return readSnapshot(env.CACHE, 'snapshot:overview', SNAPSHOT_MAX_AGE_MS, async () => {
+export async function readOverview(env: Pick<Env, 'DB' | 'CACHE'>): Promise<Overview> {
+  return readSnapshot<Overview>(env.CACHE, 'snapshot:overview', SNAPSHOT_MAX_AGE_MS, async () => {
     const action = channelCondition('action');
     const [counts, sources, latest] = await Promise.all([
       env.DB.prepare(
@@ -19,22 +20,22 @@ export async function readOverview(env: Pick<Env, 'DB' | 'CACHE'>) {
           SUM(CASE WHEN priority_level = 'P1' AND ${action} THEN 1 ELSE 0 END) AS p1,
           SUM(CASE WHEN priority_level = 'P2' AND ${action} THEN 1 ELSE 0 END) AS p2
          FROM articles WHERE ${visibleArticles()}`
-      ).first(),
+      ).first<NonNullable<Overview['counts']>>(),
       env.DB.prepare(
         `SELECT id, name FROM sources WHERE allowed_fetch = 1 ORDER BY priority DESC`
-      ).all(),
+      ).all<{ id: string; name: string }>(),
       // The last successful collection run, whether or not it found anything new. This is what
       // 「最終収集」 and the 朝刊/夕刊 edition mean.
       env.DB.prepare(
         `SELECT MAX(last_success_at) AS last_ingested_at FROM sources WHERE allowed_fetch = 1`
-      ).first()
+      ).first<{ last_ingested_at: string | null }>()
     ]);
     return { counts, sources: sources.results, ...latest };
   });
 }
 
 /** How well each chapter of the map is covered by published articles and by sources. */
-export async function readCoverage(env: Pick<Env, 'DB' | 'CACHE'>) {
+export async function readCoverage(env: Pick<Env, 'DB' | 'CACHE'>): Promise<CoverageChapter[]> {
   const { articleRows, sourceRows } = await readSnapshot(env.CACHE, 'snapshot:coverage', SNAPSHOT_MAX_AGE_MS, async () => {
     const [articleCoverage, sourceCoverage] = await Promise.all([
       env.DB.prepare(

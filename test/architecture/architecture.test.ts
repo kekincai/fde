@@ -130,3 +130,11 @@ test('what is special about one source is stated in the registry', () => {
     assert.doesNotMatch(text, /\b(?:semanticPolicy|dailyItemCap|stream|enabled)\s*(?:\?\?|[!=]==\s*false)/, `${file} decides a source default; defineSource already did`);
   }
 });
+
+test('the reader app talks to the Worker only through src/lib/api.ts', () => {
+  for (const file of production.filter((name) => name.startsWith('src/') && name !== 'src/lib/api.ts')) {
+    const text = read(file).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    assert.doesNotMatch(text, /['"`]\/api\//, `${file} writes an API path; add a function to src/lib/api.ts instead`);
+    assert.doesNotMatch(text, /\bfetch\(/, `${file} calls fetch; add a function to src/lib/api.ts instead`);
+  }
+});

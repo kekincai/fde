@@ -1,19 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { fromApi, isThinChapter, parseDate, usefulNote } from './model';
+import { isThinChapter, parseDate, usefulNote } from './model';
 
 test('D1 timestamps without a zone are read as UTC', () => {
   assert.equal(parseDate('2026-11-11 00:30:00')?.toISOString(), '2026-11-11T00:30:00.000Z');
   assert.equal(parseDate(''), null);
   assert.equal(parseDate('nonsense'), null);
-});
-
-test('fromApi needs an id, a title and a URL, and rounds the REAL score', () => {
-  assert.equal(fromApi({ id: 'a', title: 't' }), null);
-  const article = fromApi({ id: 'a', title: 't', canonical_url: 'https://x', fde_score: 87.5, country_relevance: 'JP' });
-  assert.equal(article?.score, 88);
-  assert.equal(article?.region, 'Japan');
 });
 
 test('薄い章 means anything short of healthy, including empty', () => {

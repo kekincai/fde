@@ -7,10 +7,11 @@
  */
 import { forwardRef, useEffect, useId, useMemo, useState, type FocusEvent, type ReactNode, type Ref } from 'react';
 
+import type { ArticleListParams, CoverageChapter, Pagination } from '../../../shared/api';
 import { CORE_PILLARS, type Priority, type Region, type SortOrder } from '../../../shared/taxonomy';
 import { japanLensLabels, pillarLabels, priorityMeta, topics, type Article } from '../../data/articles';
-import { fetchPublic } from '../../lib/publicApi';
-import { fromApi, isThinChapter, parseDate, usefulNote, type ApiArticle, type CoverageChapter, type Pagination } from './model';
+import { articleListPath, listArticles } from '../../lib/api';
+import { isThinChapter, parseDate, usefulNote } from './model';
 import { ArticleLink, ChapterLink, Daiji, onPlainClick, SectionLink, SiteFooter, usePaper } from './Paper';
 import { actionItems, countLabel, jstParts, kanjiMonthDay, kanjiNum, kanjiTime, monthDay, paperDate, paperDay, paperWeekday, splitHeadline, zen } from './typeset';
 import { defaultState, urlFor, type RadarState } from './useRadarState';
@@ -42,28 +43,29 @@ type Feed = { articles: Article[]; total: number };
 const FEED_TTL = 5 * 60_000;
 const feedCache = new Map<string, { feed: Feed; at: number }>();
 const emptyFeed: Feed = { articles: [], total: 0 };
-const topUpUrl = (pillar: string) => `/api/articles?pillar=${encodeURIComponent(pillar)}&pageSize=6`;
+const P0_BOX: ArticleListParams = { priority: 'P0', pageSize: 3 };
+const JAPAN_LENS: ArticleListParams = { region: 'Japan', pageSize: 12 };
+const topUp = (pillar: string): ArticleListParams => ({ pillar, pageSize: 6 });
+const cachedFeed = (params: ArticleListParams) => feedCache.get(articleListPath(params));
 
-async function loadFeed(url: string, signal?: AbortSignal): Promise<Feed> {
-  const hit = feedCache.get(url);
+async function loadFeed(params: ArticleListParams, signal?: AbortSignal): Promise<Feed> {
+  const key = articleListPath(params);
+  const hit = feedCache.get(key);
   if (hit && Date.now() - hit.at < FEED_TTL) return hit.feed;
-  const response = await fetchPublic(url, signal);
-  if (!response.ok) throw new Error(String(response.status));
-  const data = await response.json() as { articles?: ApiArticle[]; pagination?: { total?: number } };
-  const list = (data.articles ?? []).map(fromApi).filter((item): item is Article => Boolean(item));
-  const feed = { articles: list, total: Number(data.pagination?.total ?? list.length) };
-  feedCache.set(url, { feed, at: Date.now() });
+  const page = await listArticles(params, { signal });
+  const feed = { articles: page.articles, total: Number(page.pagination.total) };
+  feedCache.set(key, { feed, at: Date.now() });
   return feed;
 }
 
-function useFeed(url: string | null): Feed {
-  const [feed, setFeed] = useState<Feed>(() => (url && feedCache.get(url)?.feed) || emptyFeed);
+/** `params` must be one of the constants above (a stable reference), not an object built while rendering. */
+function useFeed(params: ArticleListParams): Feed {
+  const [feed, setFeed] = useState<Feed>(() => cachedFeed(params)?.feed ?? emptyFeed);
   useEffect(() => {
-    if (!url) return;
     const controller = new AbortController();
-    loadFeed(url, controller.signal).then(setFeed).catch(() => undefined);
+    loadFeed(params, controller.signal).then(setFeed).catch(() => undefined);
     return () => controller.abort();
-  }, [url]);
+  }, [params]);
   return feed;
 }
 
@@ -443,21 +445,21 @@ const FrontPage = forwardRef<HTMLInputElement, FrontPageProps>(function FrontPag
   const lead = new Set([top, kata, ...second].filter(Boolean).map((article) => (article as Article).id));
   const rest = articles.filter((article) => !lead.has(article.id));
 
-  const p0 = useFeed('/api/articles?priority=P0&pageSize=3');
-  const japan = useFeed('/api/articles?region=Japan&pageSize=12');
+  const p0 = useFeed(P0_BOX);
+  const japan = useFeed(JAPAN_LENS);
 
   // Pillar columns: the rest of this page, topped up to three per column on the unfiltered paper.
   const own = CORE_PILLARS.map((pillar) => rest.filter((article) => pillarOf(article) === pillar));
   const short = noTopUp || loading ? [] : CORE_PILLARS.filter((_, index) => own[index].length < 3);
   const [extra, setExtra] = useState<Record<string, Article[]>>(() => Object.fromEntries(
-    CORE_PILLARS.flatMap((pillar) => { const hit = feedCache.get(topUpUrl(pillar)); return hit ? [[pillar, hit.feed.articles]] : []; })
+    CORE_PILLARS.flatMap((pillar) => { const hit = cachedFeed(topUp(pillar)); return hit ? [[pillar, hit.feed.articles]] : []; })
   ));
   const shortKey = short.join(',');
   useEffect(() => {
     if (!shortKey) return;
     const controller = new AbortController();
     for (const pillar of shortKey.split(',')) {
-      loadFeed(topUpUrl(pillar), controller.signal)
+      loadFeed(topUp(pillar), controller.signal)
         .then((feed) => setExtra((current) => current[pillar] === feed.articles ? current : { ...current, [pillar]: feed.articles }))
         .catch(() => undefined);
     }

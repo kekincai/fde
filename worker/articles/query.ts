@@ -1,5 +1,6 @@
 /// <reference types="@cloudflare/workers-types" />
 
+import type { ArticleListParams, ArticleListResponse, ArticleRow } from '../../shared/api';
 import type { SortOrder } from '../../shared/taxonomy';
 import { channelCondition } from './channels';
 import { buildFtsQuery } from './search';
@@ -20,11 +21,6 @@ export type ArticleFilter = {
   pageSize: number;
 };
 
-export type ArticlePage = {
-  articles: Record<string, unknown>[];
-  pagination: { page: number; pageSize: number; total: number; totalPages: number };
-};
-
 /** Values meaning "no filter" in the query string. */
 const ANY_REGION = 'ALL';
 const ANY_PILLAR = 'すべて';
@@ -33,7 +29,7 @@ const MAX_PAGE_SIZE = 25;
 
 const ARTICLE_COLUMNS = 'a.*, s.name AS source_name, s.source_kind';
 
-export function parseArticleFilter(param: (name: string) => string | undefined): ArticleFilter {
+export function parseArticleFilter(param: (name: keyof ArticleListParams) => string | undefined): ArticleFilter {
   return {
     query: param('q')?.trim() ?? '',
     region: param('region') ?? ANY_REGION,
@@ -52,7 +48,7 @@ export function parseArticleFilter(param: (name: string) => string | undefined):
  * One page of visible articles. With `savedBy`, only that reader's bookmarks (every channel);
  * otherwise the public paper, where a chapter is read across channels and anything else within one.
  */
-export async function listArticles(db: D1Database, filter: ArticleFilter, savedBy?: string): Promise<ArticlePage> {
+export async function listArticles(db: D1Database, filter: ArticleFilter, savedBy?: string): Promise<ArticleListResponse> {
   const clauses: string[] = [];
   const values: Array<string | number> = [];
   if (savedBy) {
@@ -93,7 +89,7 @@ export async function listArticles(db: D1Database, filter: ArticleFilter, savedB
        FROM ${from}
        WHERE ${where}
        ORDER BY ${articleOrderBy(filter.sort)} LIMIT ? OFFSET ?`
-    ).bind(...values, filter.pageSize, (filter.page - 1) * filter.pageSize).all()
+    ).bind(...values, filter.pageSize, (filter.page - 1) * filter.pageSize).all<ArticleRow>()
   ]);
   const total = Number(count?.total ?? 0);
   return {
@@ -103,12 +99,12 @@ export async function listArticles(db: D1Database, filter: ArticleFilter, savedB
 }
 
 /** One visible article with its source, or null. */
-export async function readArticle(db: D1Database, id: string): Promise<Record<string, unknown> | null> {
+export async function readArticle(db: D1Database, id: string): Promise<ArticleRow | null> {
   return db.prepare(
     `SELECT ${ARTICLE_COLUMNS}
      FROM articles a JOIN sources s ON s.id = a.source_id
      WHERE a.id = ? AND ${visibleArticles('a')}`
-  ).bind(id).first();
+  ).bind(id).first<ArticleRow>();
 }
 
 export async function isVisibleArticle(db: D1Database, id: string): Promise<boolean> {

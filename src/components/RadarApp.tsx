@@ -1,14 +1,15 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { AnalyticsSection } from '../../shared/analytics';
+import type { CoverageChapter, Overview, User } from '../../shared/api';
 import type { Article, Channel } from '../data/articles';
 import { track } from '../lib/analytics';
-import { fetchPublic } from '../lib/publicApi';
+import { getAccount, getArticle, getCoverage, getOverview, setBookmark } from '../lib/api';
 import AboutFde from './radar/AboutFde';
 import AuthDrawer from './radar/AuthDrawer';
 import FrontPage from './radar/FrontPage';
 import MaintenancePage from './radar/MaintenancePage';
-import { fromApi, parseDate, type ApiArticle, type CoverageChapter, type Overview, type User } from './radar/model';
+import { parseDate } from './radar/model';
 import { byScore, issueFileName, issueOf } from './radar/typeset';
 import { installPrintFit } from './radar/print';
 import { PaperHeader, PaperProvider, SiteFooter, type PaperContextValue, type Section } from './radar/Paper';
@@ -30,12 +31,6 @@ function isTyping(target: EventTarget | null) {
 
 const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
-/** Parses a JSON response, treating any non-2xx status as a failure. */
-async function okJson<T>(response: Response): Promise<T> {
-  if (!response.ok) throw new Error(`${response.url}: ${response.status}`);
-  return response.json() as Promise<T>;
-}
-
 /** Scrolls to an anchor once it has rendered (sections load their data on their own). */
 function scrollToId(id: string, tries = 20) {
   const element = document.getElementById(id);
@@ -43,19 +38,10 @@ function scrollToId(id: string, tries = 20) {
   else if (tries > 0) window.setTimeout(() => scrollToId(id, tries - 1), 100);
 }
 
-/** Direct links to 二面 (`?a=<id>`) that are not on the loaded page. Only a 404 means "not found". */
-async function findArticle(id: string, signal: AbortSignal): Promise<Article | null> {
-  const response = await fetchPublic(`/api/articles/${encodeURIComponent(id)}`, signal);
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`article lookup failed: ${response.status}`);
-  const data = await response.json() as { article?: ApiArticle | null };
-  return data.article ? fromApi(data.article) : null;
-}
-
 export default function RadarApp() {
   const { state, update, ready } = useRadarState();
   const [overview, setOverview] = useState<Overview>({});
-  // Set once /api/overview has answered (or failed). Before that the masthead prints no date.
+  // Set once the overview has answered (or failed). Before that the masthead prints no date.
   const [overviewSettled, setOverviewSettled] = useState(false);
   const [coverage, setCoverage] = useState<CoverageChapter[]>([]);
   const [user, setUser] = useState<User | null>(null);
@@ -97,14 +83,13 @@ export default function RadarApp() {
 
   useEffect(() => {
     const leaveAdmin = () => update({ view: 'radar' });
-    fetch('/api/auth/me').then((response) => okJson<{ user?: User | null; bookmarkIds?: string[] }>(response)).then((data) => {
-      setUser(data.user ?? null);
-      setSavedIds(data.bookmarkIds ?? []);
-      if (!data.user?.isAdmin && new URLSearchParams(window.location.search).get('v') === 'admin') leaveAdmin();
+    getAccount().then((account) => {
+      setUser(account.user);
+      setSavedIds(account.bookmarkIds);
+      if (!account.user?.isAdmin && new URLSearchParams(window.location.search).get('v') === 'admin') leaveAdmin();
     }).catch(() => undefined);
-    fetchPublic('/api/overview').then((response) => okJson<Overview>(response)).then(setOverview).catch(() => undefined)
-      .finally(() => setOverviewSettled(true));
-    fetchPublic('/api/coverage').then((response) => okJson<{ chapters?: CoverageChapter[] }>(response)).then((data) => setCoverage(data.chapters ?? [])).catch(() => undefined);
+    getOverview().then(setOverview).catch(() => undefined).finally(() => setOverviewSettled(true));
+    getCoverage().then(setCoverage).catch(() => undefined);
   }, [update]);
 
   useEffect(() => {
@@ -138,7 +123,7 @@ export default function RadarApp() {
     if (!onStory || seen.current.has(id)) return;
     const controller = new AbortController();
     setLookup({ id, article: null, loading: true });
-    findArticle(id, controller.signal)
+    getArticle(id, controller.signal)
       .then((article) => setLookup({ id, article, loading: false }))
       .catch(() => { if (!controller.signal.aborted) setLookup({ id, article: null, loading: false, failed: true }); });
     return () => controller.abort();
@@ -183,8 +168,7 @@ export default function RadarApp() {
     saving.current.add(article.id);
     const saved = savedIds.includes(article.id);
     try {
-      const response = await fetch(`/api/bookmarks/${article.id}`, { method: saved ? 'DELETE' : 'PUT' });
-      if (!response.ok) return;
+      if (!await setBookmark(article.id, !saved)) return;
       setSavedIds((ids) => {
         const rest = ids.filter((id) => id !== article.id);
         return saved ? rest : [article.id, ...rest];

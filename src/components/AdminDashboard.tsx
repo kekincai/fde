@@ -1,25 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
+
+import type { AdminReport } from '../../shared/api';
+import { ApiError, getAdminReport } from '../lib/api';
 import Icon, { type IconName } from './radar/Icon';
 
-type MetricRow = {
-  page_views?: number; article_opens?: number; source_clicks?: number; visitors?: number;
-  previous_page_views?: number; previous_visitors?: number; last_event_at?: string;
-};
-type TrendRow = { day: string; page_views: number; article_opens: number; source_clicks: number; visitors: number };
-type AdminData = {
-  days: number; metrics?: MetricRow;
-  users?: { total_users?: number; new_users?: number };
-  trend?: TrendRow[];
-  popularArticles?: Array<{ id: string; title: string; source_name: string; opens: number; source_clicks: number; saves: number; readers: number }>;
-  sections?: Array<{ section: string; views: number; visitors: number }>;
-  devices?: Array<{ device_type: string; views: number; visitors: number }>;
-  referrers?: Array<{ referrer: string; views: number; visitors: number }>;
-  timeBands?: Array<{ time_band: string; views: number; visitors: number }>;
-  ingest?: { successful_runs?: number; failed_runs?: number; new_articles?: number; successRate?: number };
-  inventory?: { published_articles?: number; suppressed_articles?: number; active_sources?: number; latest_article_at?: string };
-  sourceHealth?: Array<{ id: string; name: string; last_success_at?: string; consecutive_failures: number }>;
-  error?: string;
-};
+type AdminData = AdminReport & { error?: string };
+type TrendRow = NonNullable<AdminReport['trend']>[number];
 
 const sectionLabels: Record<string, string> = { about: 'ＦＤＥとは', action: '実務シグナル', japan: '日本', research: 'リサーチ', saved: '保存済み', admin: '管理' };
 const deviceLabels: Record<string, string> = { desktop: 'デスクトップ', tablet: 'タブレット', mobile: 'モバイル' };
@@ -111,12 +97,10 @@ export default function AdminDashboard() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    fetch(`/api/admin/analytics?days=${days}`).then(async (response) => {
-      const payload = await response.json() as AdminData;
-      if (!response.ok) throw new Error(payload.error || '管理データを取得できませんでした。');
-      return payload;
-    }).then((payload) => { if (active) setData(payload); }).catch((error) => {
-      if (active) setData({ days, error: error instanceof Error ? error.message : '読み込みに失敗しました。' });
+    getAdminReport(days).then((report) => { if (active) setData(report); }).catch((error) => {
+      const message = error instanceof ApiError ? error.serverMessage || '管理データを取得できませんでした。'
+        : error instanceof Error ? error.message : '読み込みに失敗しました。';
+      if (active) setData({ days, error: message });
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [days]);

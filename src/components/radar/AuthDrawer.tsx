@@ -1,7 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 
-import { formatDate, type Session, type User } from './model';
+import type { Session, User } from '../../../shared/api';
+import { ApiError, listSessions, logout as endSession, passkeyOptions, passkeyVerify, revokeSession } from '../../lib/api';
+import { formatDate } from './model';
+
+type RegistrationOptions = Parameters<typeof startRegistration>[0]['optionsJSON'];
+type AuthenticationOptions = Parameters<typeof startAuthentication>[0]['optionsJSON'];
+
+/** The Worker's own message when it sent one, else `fallback`; anything else is passed on as it is. */
+const orSay = (fallback: string) => (error: unknown): never => {
+  throw error instanceof ApiError ? new Error(error.serverMessage || fallback) : error;
+};
+const signedOut = (error: unknown) => error instanceof ApiError && error.status === 401;
 
 type Props = {
   open: boolean;
@@ -63,28 +74,12 @@ export default function AuthDrawer({ open, user, bookmarkCount, onClose, onAuthe
     setBusy(true);
     setMessage('');
     try {
-      const optionsResponse = await fetch(`/api/auth/passkey/${mode}/options`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ displayName })
-      });
-      const setup = await optionsResponse.json() as {
-        flowId?: string;
-        options?: Parameters<typeof startRegistration>[0]['optionsJSON'];
-        error?: string;
-      };
-      if (!optionsResponse.ok || !setup.flowId || !setup.options) throw new Error(setup.error || 'パスキーを準備できませんでした。');
+      const setup = await passkeyOptions<RegistrationOptions | AuthenticationOptions>(mode, displayName).catch(orSay('パスキーを準備できませんでした。'));
       const credential = mode === 'register'
-        ? await startRegistration({ optionsJSON: setup.options })
-        : await startAuthentication({ optionsJSON: setup.options as Parameters<typeof startAuthentication>[0]['optionsJSON'] });
-      const verifyResponse = await fetch(`/api/auth/passkey/${mode}/verify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ flowId: setup.flowId, response: credential })
-      });
-      const payload = await verifyResponse.json() as { user?: User; bookmarkIds?: string[]; error?: string };
-      if (!verifyResponse.ok || !payload.user) throw new Error(payload.error || 'パスキーを確認できませんでした。');
-      onAuthenticated(payload.user, payload.bookmarkIds ?? []);
+        ? await startRegistration({ optionsJSON: setup.options as RegistrationOptions })
+        : await startAuthentication({ optionsJSON: setup.options as AuthenticationOptions });
+      const account = await passkeyVerify(mode, setup.flowId, credential).catch(orSay('パスキーを確認できませんでした。'));
+      onAuthenticated(account.user, account.bookmarkIds);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : '処理に失敗しました。');
     } finally {
@@ -95,34 +90,30 @@ export default function AuthDrawer({ open, user, bookmarkCount, onClose, onAuthe
   async function loadSessions() {
     setMessage('');
     try {
-      const response = await fetch('/api/auth/sessions');
-      if (response.status === 401) { onLogout(); return; }
-      if (!response.ok) throw new Error(String(response.status));
-      const payload = await response.json() as { sessions?: Session[] };
-      setSessions(payload.sessions ?? []);
+      setSessions(await listSessions());
       setShowSessions(true);
-    } catch {
-      setMessage('セッション一覧を読み込めませんでした。');
+    } catch (error) {
+      if (signedOut(error)) onLogout();
+      else setMessage('セッション一覧を読み込めませんでした。');
     }
   }
 
   async function revoke(id: string) {
     setMessage('');
     try {
-      const response = await fetch(`/api/auth/sessions/${id}`, { method: 'DELETE' });
-      if (response.status === 401) { onLogout(); return; }
-      if (!response.ok && response.status !== 404) throw new Error(String(response.status));
+      await revokeSession(id);
       const target = sessions.find((item) => item.id === id);
       if (target?.is_current) onLogout();
       else setSessions((items) => items.filter((item) => item.id !== id));
-    } catch {
-      setMessage('セッションを終了できませんでした。');
+    } catch (error) {
+      if (signedOut(error)) onLogout();
+      else setMessage('セッションを終了できませんでした。');
     }
   }
 
   async function logout() {
     // The local state is cleared even if the request fails; the server session then expires on its own.
-    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
+    await endSession().catch(() => undefined);
     onLogout();
   }
 

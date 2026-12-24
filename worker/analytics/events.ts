@@ -1,16 +1,14 @@
 /// <reference types="@cloudflare/workers-types" />
 
 import { ANALYTICS_SECTIONS, DEVICE_TYPES, PUBLIC_EVENTS } from '../../shared/analytics';
+import type { AnalyticsEventPayload } from '../../shared/api';
 import { sha256 } from '../platform/hash';
 import { cleanText } from '../platform/text';
 
 const known = (values: readonly string[], value: unknown): value is string => typeof value === 'string' && values.includes(value);
 
-/** What the reader app may report (`POST /api/analytics/events`). */
-export type PublicEventPayload = {
-  eventName?: string; visitorId?: string; sessionId?: string; articleId?: string;
-  section?: string; deviceType?: string; referrerHost?: string;
-};
+/** A reported event before validation: the fields of AnalyticsEventPayload, holding anything. */
+export type PublicEventPayload = { [Field in keyof AnalyticsEventPayload]?: string };
 
 export type PublicEvent = {
   eventName: string; visitorId: string; sessionId: string; articleId: string | null;

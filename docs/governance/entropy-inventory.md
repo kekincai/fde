@@ -21,8 +21,8 @@
 | D13 | 来源配置的默认值（`?? 'required'` ×4、`?? 20` ×3、`enabled !== false` ×4） | 每个使用处各自兜底 | `ingest/sourceRegistry.ts` `defineSource()` | ✅ |
 | D14 | 来源配置的读取 | 一半字段读 D1 行、一半读登记表再合并；运行状态混在配置类型里 | 配置只来自登记表；运行状态是独立的 `SourceState` | ✅ |
 | D15 | 针对单个来源的特例（arXiv 条目上限与限流冷却、Qiita 响应格式、Yahoo 综合新闻过滤） | 按来源 id 写死在管线和解析器里 | 登记表上的字段 `feedEntryLimit` `rateLimitCooldownHours` `apiFormat` `generalNews` | ✅ |
-| D16 | 接口响应类型 | 前端手写 `ApiArticle` 等，Worker 端无类型 | `shared/api.ts` | 🔧 |
-| D17 | 前端里的接口地址 | 散在 8 个文件 | `src/lib/api.ts` | 🔧 |
+| D16 | 接口请求/响应类型 | 前端手写 `ApiArticle`、`AdminData` 等，Worker 端无类型 | `shared/api.ts`，两端都引用 | ✅ |
+| D17 | 前端里的接口地址、fetch 选项、行→文章的转换 | 散在 8 个文件；`map(fromApi).filter(…)` 重复 4 次 | `src/lib/api.ts` | ✅ |
 | D18 | 分析版面（section）的推导 | `RadarApp` 里 3 处 | 一个函数 | 🔧 |
 | D19 | 内容类型的日文标签 | Worker 摘要句一套，界面一套，用词不同 | — | ⏸ |
 
@@ -36,7 +36,7 @@
 | 错误响应 | 公开读接口 503 + 空数据；账户接口 `{ error }`；分析接口 `{ ok: false }` | 属于对外契约，保持 | 不改 |
 | 快照/缓存 | KV 快照（总览、覆盖）+ Cache API（公开读）+ 浏览器 `no-cache` | 各有明确用途，已在架构地图登记 | 不改 |
 | 测试 | 纯函数单测；契约测试 + golden；架构测试 | 三层都保留 | ✅ |
-| 前端取数 | `fetch`、`fetchPublic`、各组件自拼 URL | 统一的接口客户端 | 🔧 |
+| 前端取数 | `fetch`、`fetchPublic`、各组件自拼 URL | `src/lib/api.ts`（架构测试禁止别处写接口路径或调用 fetch） | ✅ |
 | 前端状态 | URL 状态 hook + `RadarApp` 内 useState + Context | 保持；`RadarApp` 过大，按职责拆 hook | 🔧 |
 
 ## 3. 偏差清单（代码、配置、文档互相不一致）

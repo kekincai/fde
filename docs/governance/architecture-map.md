@@ -19,6 +19,7 @@ flowchart LR
 | `shared/site.ts` | 站点名称、域名、仓库地址 |
 | `shared/taxonomy.ts` | 五大支柱及日文名、优先级、地域、频道、排序、内容类型、来源类型、主题层、日本视角 |
 | `shared/analytics.ts` | 读者端可上报的事件、版面、设备类型 |
+| `shared/api.ts` | 读者端接口的请求参数与响应形状（文章行、分页、总览、章节覆盖、账户、会话、统计事件、管理报表） |
 
 ## 2. Worker 的分层
 
@@ -103,6 +104,7 @@ flowchart LR
 | 紙面可见规则只定义一次 | 同上 |
 | `/api/` 路由只注册在路由模块里 | 同上 |
 | 不按来源 id 写特例；来源默认值只在登记表里决定 | 同上 |
+| 读者端只通过 `src/lib/api.ts` 访问 Worker | 同上 |
 | 所有接口、Cron、Queue 的外部行为不变 | `test/contract/*.contract.test.ts` + golden |
 | Cron 字符串与 `wrangler.toml` 一致 | `worker/schedule.test.ts` |
 | Queue 重试次数与 `wrangler.toml` 一致 | `worker/ingest/fetchPolicy.test.ts` |

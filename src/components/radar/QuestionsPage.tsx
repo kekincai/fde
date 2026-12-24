@@ -1,8 +1,10 @@
 import { Fragment, useMemo } from 'react';
 
+import type { CoverageChapter } from '../../../shared/api';
 import { CORE_PILLARS } from '../../../shared/taxonomy';
 import { pillarLabels, type Article } from '../../data/articles';
-import { dayKey, isThinChapter, type CoverageChapter } from './model';
+import { OPEN_DATA } from '../../lib/api';
+import { dayKey, isThinChapter } from './model';
 import { ArticleLink, ChapterLink, PaperHeader, SiteFooter, usePaper } from './Paper';
 import { kanjiNum, kanjiTime, pillarOrdinals } from './typeset';
 
@@ -145,7 +147,7 @@ export default function QuestionsPage({ articles }: QuestionsPageProps) {
         <span className="qp-key"><i className="qp-key-front" aria-hidden="true" />きょうの一面の章</span>
         <span>{kanjiTime(paper.overview.last_ingested_at)}更新</span>
       </p>
-      <a className="text-link underline" href="/api/coverage" target="_blank" rel="noreferrer">この集計を API で取得（/api/coverage）</a>
+      <a className="text-link underline" href={OPEN_DATA.coverage} target="_blank" rel="noreferrer">この集計を API で取得（{OPEN_DATA.coverage}）</a>
     </footer>
     <SiteFooter />
   </article>;

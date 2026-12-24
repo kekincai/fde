@@ -1,4 +1,5 @@
 import type { AnalyticsSection, DeviceType, PublicEventName } from '../../shared/analytics';
+import { reportEvent } from './api';
 
 function visitorId(): string {
   const key = 'fde-radar-visitor';
@@ -39,7 +40,7 @@ function referrerHost(): string {
 export function track(eventName: PublicEventName, section: AnalyticsSection, articleId?: string): void {
   if (navigator.doNotTrack === '1') return;
   try {
-    const body = JSON.stringify({
+    reportEvent({
       eventName,
       section,
       articleId,
@@ -48,8 +49,5 @@ export function track(eventName: PublicEventName, section: AnalyticsSection, art
       deviceType: deviceType(),
       referrerHost: eventName === 'page_view' ? referrerHost() : undefined
     });
-    fetch('/api/analytics/events', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true
-    }).catch(() => undefined);
   } catch { /* analytics must never interrupt reading */ }
 }
