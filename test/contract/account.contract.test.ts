@@ -176,6 +176,14 @@ test('the admin dashboard is for admins and aggregates usage, collection and sou
   const fallbackDays = await api(platform, 'GET', '/api/admin/analytics?days=12', { cookie: admin.cookie });
   const status = await api(platform, 'GET', '/api/ingest/status', { cookie: admin.cookie });
   const memberStatus = await api(platform, 'GET', '/api/ingest/status', { cookie: reader.cookie });
+  // The time band is the hour this test runs at: check it against the clock, then keep it out of the recording.
+  const jstHour = (at: number) => (new Date(at).getUTCHours() + 9) % 24;
+  const bandOf = (hour: number): string => hour < 6 ? '0–5時' : hour < 12 ? '6–11時' : hour < 18 ? '12–17時' : '18–23時';
+  const sinceTheEvents = [Date.now(), Date.now() - 60_000].map((at) => bandOf(jstHour(at)));
+  for (const band of (week.body as { timeBands: Array<{ time_band: string }> }).timeBands) {
+    assert.ok(sinceTheEvents.includes(band.time_band), `events recorded just now are in ${band.time_band}`);
+    band.time_band = '<time band>';
+  }
   assertGolden('account/admin-analytics', normalize({
     anonymous: brief(anonymous), member: brief(member), week: brief(week),
     fallbackDays: (fallbackDays.body as { days: number; trend: unknown[] }).days,
