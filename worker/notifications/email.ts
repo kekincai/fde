@@ -1,4 +1,8 @@
 import { SITE_URL } from '../../src/data/site';
+import { visibleArticles } from '../articles/visibility';
+import { FETCH_RUN_TOTALS, fetchSuccessRate } from '../ingest/runs';
+import { sha256 } from '../platform/hash';
+import { jstDay } from '../platform/time';
 
 type NotificationEnv = {
   DB: D1Database;
@@ -8,12 +12,6 @@ type NotificationEnv = {
   /** A sender on a domain verified in Resend. The default sandbox sender can only mail the account owner. */
   RESEND_FROM?: string;
 };
-
-// The scheduled handler dispatches on these exact strings; emailNotifications.test.ts checks that
-// they match the crons in wrangler.toml.
-export const INGEST_DISPATCH_CRON = '0 */6 * * *';
-export const INGEST_HEALTH_CRON = '*/30 * * * *';
-export const DAILY_DIGEST_CRON = '30 9 * * *';
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 const RESEND_SANDBOX_FROM = 'FDE Radar <onboarding@resend.dev>';
@@ -68,11 +66,8 @@ type ResendResult = { id?: string; message?: string; name?: string };
 // 日報は毎日同じ時刻に送るため、直前24時間を窓にすると取りこぼしも重複もなく日々の窓が連続する。
 // day は件名と送信済みキーに使う JST の日付。
 export function digestWindow(now: Date): { day: string; start: string; end: string } {
-  const formatter = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit'
-  });
   return {
-    day: formatter.format(now),
+    day: jstDay(now),
     start: new Date(now.getTime() - DAY_SECONDS * 1000).toISOString(),
     end: now.toISOString()
   };
@@ -186,7 +181,7 @@ export function renderDailyDigest(
   issueCount: number
 ): { subject: string; html: string; text: string } {
   const subject = `【FDE Radar 日報】${day}｜新着 ${totalArticles}件`;
-  const successRate = runs.runs ? Math.round(runs.successful_runs / runs.runs * 1000) / 10 : 100;
+  const successRate = fetchSuccessRate(runs.runs, runs.successful_runs);
   const metrics = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:collapse;margin-bottom:26px;border:1px solid #d8e0eb">
     <tr>
       <td width="33.33%" style="padding:14px 12px;border-right:1px solid #d8e0eb;vertical-align:top"><div style="font-size:10px;letter-spacing:.1em;color:#6f7e93">NEW SIGNALS</div><div style="font-size:23px;font-weight:750;color:#10203d;margin-top:4px">${totalArticles}</div></td>
@@ -265,7 +260,7 @@ export async function monitorIngestionHealth(env: NotificationEnv, now = new Dat
     if (!await env.CACHE.get(`email:failure-cooldown:${issue.id}`)) ready.push(issue);
   }
   if (!ready.length) return { sent: false, issues: issues.length };
-  const fingerprint = await digest(ready.map((issue) => `${issue.id}:${issue.consecutive_failures}:${issue.last_error_at ?? issue.last_success_at ?? ''}`).join('|'));
+  const fingerprint = await sha256(ready.map((issue) => `${issue.id}:${issue.consecutive_failures}:${issue.last_error_at ?? issue.last_success_at ?? ''}`).join('|'));
   await sendEmail(env, renderFailureEmail(ready, now), `fde-failure-${fingerprint}`);
   await Promise.all(ready.map((issue) => env.CACHE.put(`email:failure-cooldown:${issue.id}`, now.toISOString(), { expirationTtl: FAILURE_COOLDOWN_SECONDS })));
   return { sent: true, issues: issues.length };
@@ -279,7 +274,7 @@ export async function sendDailyDigest(env: NotificationEnv, now = new Date(), fo
   // The unary + keeps SQLite from picking the status index over the far more selective time range.
   const recent = `SELECT id FROM articles
      WHERE ${FIRST_SEEN} >= datetime(?) AND ${FIRST_SEEN} < datetime(?)
-       AND +status = 'published' AND +fde_score >= 40`;
+       AND ${visibleArticles('', { skipIndex: true })}`;
   const [articleRows, articleCount, runRow, sources] = await Promise.all([
     env.DB.prepare(
       `SELECT a.title, a.canonical_url, s.name AS source_name, a.core_pillar, a.priority_level,
@@ -291,9 +286,7 @@ export async function sendDailyDigest(env: NotificationEnv, now = new Date(), fo
     ).bind(window.start, window.end).all<DailyArticle>(),
     env.DB.prepare(`SELECT COUNT(*) AS total FROM (${recent})`).bind(window.start, window.end).first<{ total: number }>(),
     env.DB.prepare(
-      `SELECT COUNT(*) AS runs,
-              SUM(CASE WHEN status IN ('success', 'not_modified') THEN 1 ELSE 0 END) AS successful_runs,
-              SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) AS failed_runs,
+      `SELECT ${FETCH_RUN_TOTALS},
               COALESCE(SUM(unique_count), 0) AS new_articles
        FROM fetch_runs WHERE datetime(started_at) >= datetime(?) AND datetime(started_at) < datetime(?)`
     ).bind(window.start, window.end).first<RunSummary>(),
@@ -332,9 +325,4 @@ export function renderConfigurationTest(now: Date): { subject: string; html: str
     ),
     text: `FDE Radar メール通知テスト\n${formatJst(now.toISOString())} に接続成功。\n失敗アラートと毎日18:30の日報を送信します。\n${SITE_URL}`
   };
-}
-
-async function digest(value: string): Promise<string> {
-  const result = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
-  return [...new Uint8Array(result)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }

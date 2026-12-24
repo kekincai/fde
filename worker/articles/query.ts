@@ -1,0 +1,115 @@
+/// <reference types="@cloudflare/workers-types" />
+
+import { channelCondition } from './channels';
+import { buildFtsQuery } from './search';
+import { articleOrderBy, normalizeArticleSort, type ArticleSort } from './sort';
+import { visibleArticles } from './visibility';
+
+/** The reader's filters, as the list endpoints accept them in the query string. */
+export type ArticleFilter = {
+  query: string;
+  region: string;
+  pillar: string;
+  priority: string;
+  topicLayer: string;
+  chapter: string;
+  channel: string;
+  sort: ArticleSort;
+  page: number;
+  pageSize: number;
+};
+
+export type ArticlePage = {
+  articles: Record<string, unknown>[];
+  pagination: { page: number; pageSize: number; total: number; totalPages: number };
+};
+
+/** Values meaning "no filter" in the query string. */
+const ANY_REGION = 'ALL';
+const ANY_PILLAR = 'すべて';
+const ANY_PRIORITY = 'ALL';
+const MAX_PAGE_SIZE = 25;
+
+const ARTICLE_COLUMNS = 'a.*, s.name AS source_name, s.source_kind';
+
+export function parseArticleFilter(param: (name: string) => string | undefined): ArticleFilter {
+  return {
+    query: param('q')?.trim() ?? '',
+    region: param('region') ?? ANY_REGION,
+    pillar: param('pillar') ?? ANY_PILLAR,
+    priority: param('priority') ?? ANY_PRIORITY,
+    topicLayer: param('layer')?.trim() ?? '',
+    chapter: param('chapter')?.trim() ?? '',
+    channel: param('channel') ?? 'action',
+    sort: normalizeArticleSort(param('sort')),
+    page: Math.max(Number(param('page') ?? 1) || 1, 1),
+    pageSize: Math.min(Math.max(Number(param('pageSize') ?? 10) || 10, 1), MAX_PAGE_SIZE)
+  };
+}
+
+/**
+ * One page of visible articles. With `savedBy`, only that reader's bookmarks (every channel);
+ * otherwise the public paper, where a chapter is read across channels and anything else within one.
+ */
+export async function listArticles(db: D1Database, filter: ArticleFilter, savedBy?: string): Promise<ArticlePage> {
+  const clauses: string[] = [];
+  const values: Array<string | number> = [];
+  if (savedBy) {
+    // Saved articles that were later suppressed or archived drop out, like everywhere else.
+    clauses.push('b.user_id = ?', visibleArticles('a'));
+    values.push(savedBy);
+  } else {
+    // With a chapter given, the chapter index reads only that chapter's rows.
+    clauses.push(visibleArticles('a', { skipIndex: Boolean(filter.chapter) }));
+  }
+  if (filter.region !== ANY_REGION) { clauses.push('a.region = ?'); values.push(filter.region); }
+  if (filter.pillar !== ANY_PILLAR) { clauses.push('a.core_pillar = ?'); values.push(filter.pillar); }
+  if (filter.priority !== ANY_PRIORITY) { clauses.push('a.priority_level = ?'); values.push(filter.priority); }
+  if (filter.topicLayer) {
+    clauses.push('EXISTS (SELECT 1 FROM json_each(a.topic_layers) WHERE value = ?)');
+    values.push(filter.topicLayer);
+  }
+  if (filter.chapter) { clauses.push('a.chapter_id = ?'); values.push(filter.chapter); }
+  const channel = !savedBy && !filter.chapter ? channelCondition(filter.channel, 'a.content_type') : undefined;
+  if (channel) clauses.push(channel);
+
+  const searchQuery = filter.query ? buildFtsQuery(filter.query) : '';
+  const withSource = 'JOIN sources s ON s.id = a.source_id';
+  const from = savedBy
+    ? `user_bookmarks b ${searchQuery ? 'JOIN articles_fts f ON f.article_id = b.article_id ' : ''}JOIN articles a ON a.id = b.article_id ${withSource}`
+    : searchQuery
+      ? `articles_fts f JOIN articles a ON a.id = f.article_id ${withSource}`
+      : `articles a ${withSource}`;
+  if (searchQuery) {
+    clauses.unshift('articles_fts MATCH ?');
+    values.unshift(searchQuery);
+  }
+  const where = clauses.join(' AND ');
+  const [count, rows] = await Promise.all([
+    db.prepare(`SELECT COUNT(*) AS total FROM ${from} WHERE ${where}`).bind(...values).first<{ total: number }>(),
+    db.prepare(
+      `SELECT ${ARTICLE_COLUMNS}
+       FROM ${from}
+       WHERE ${where}
+       ORDER BY ${articleOrderBy(filter.sort)} LIMIT ? OFFSET ?`
+    ).bind(...values, filter.pageSize, (filter.page - 1) * filter.pageSize).all()
+  ]);
+  const total = Number(count?.total ?? 0);
+  return {
+    articles: rows.results,
+    pagination: { page: filter.page, pageSize: filter.pageSize, total, totalPages: Math.max(1, Math.ceil(total / filter.pageSize)) }
+  };
+}
+
+/** One visible article with its source, or null. */
+export async function readArticle(db: D1Database, id: string): Promise<Record<string, unknown> | null> {
+  return db.prepare(
+    `SELECT ${ARTICLE_COLUMNS}
+     FROM articles a JOIN sources s ON s.id = a.source_id
+     WHERE a.id = ? AND ${visibleArticles('a')}`
+  ).bind(id).first();
+}
+
+export async function isVisibleArticle(db: D1Database, id: string): Promise<boolean> {
+  return Boolean(await db.prepare(`SELECT id FROM articles WHERE id = ? AND ${visibleArticles()}`).bind(id).first());
+}

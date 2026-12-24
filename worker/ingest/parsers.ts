@@ -4,6 +4,7 @@
  */
 import { XMLParser } from 'fast-xml-parser';
 
+import { cleanText } from '../platform/text';
 import { collectionStreamFor } from './sourceRegistry';
 import type { ContentType, FdePillar, SourceRecord } from './sourceRegistry';
 import { AI_PATTERN, DELIVERY_PATTERN, FIELD_PATTERN, QUALITY_PATTERN, ROLE_PATTERN } from './vocabulary';
@@ -266,15 +267,6 @@ function dateFromTitle(value: string): string | undefined {
   if (!match) return undefined;
   const timestamp = Date.parse(match[0]);
   return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : undefined;
-}
-
-export function cleanText(value: string): string {
-  return value
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&(?:amp;)?lt;/g, '<').replace(/&(?:amp;)?gt;/g, '>')
-    .replace(/&(?:amp;)?quot;/g, '"').replace(/&#0?39;|&apos;/g, "'")
-    .replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ').trim();
 }
 
 /**

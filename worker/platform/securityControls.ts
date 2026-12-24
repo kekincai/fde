@@ -69,3 +69,8 @@ export async function consumeRequestLimit(
   ).bind(keyHash, expiresAt, nowSeconds, nowSeconds, expiresAt, nowSeconds, limit).first<{ count: number }>();
   return Number(row?.count ?? limit + 1) <= limit;
 }
+
+/** Expired counters; run by the collection cron. */
+export async function purgeExpiredRequestLimits(db: D1Database): Promise<void> {
+  await db.prepare("DELETE FROM request_rate_limits WHERE expires_at <= unixepoch('now')").run().catch(() => undefined);
+}

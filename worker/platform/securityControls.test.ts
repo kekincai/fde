@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 
@@ -93,8 +93,10 @@ test('challenge and session expiry comparisons use actual time rather than ISO t
     assert.equal(sqlite.prepare('SELECT ? > ? AS active').get(expired, now.replace('T', ' ').replace('.000Z', ''))?.active, 1);
     assert.equal(sqlite.prepare('SELECT julianday(?) > julianday(?) AS active').get(expired, now)?.active, 0);
     assert.equal(sqlite.prepare('SELECT julianday(?) > julianday(?) AS active').get('2026-09-20T00:07:00.000Z', now)?.active, 1);
-    const source = readFileSync(new URL('../index.ts', import.meta.url), 'utf8');
-    assert.doesNotMatch(source, /expires_at\s*(?:>|<=)\s*CURRENT_TIMESTAMP/);
+    const workerDir = new URL('../', import.meta.url);
+    for (const file of readdirSync(workerDir, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))) {
+      assert.doesNotMatch(readFileSync(new URL(file, workerDir), 'utf8'), /expires_at\s*(?:>|<=)\s*CURRENT_TIMESTAMP/, file);
+    }
   } finally {
     sqlite.close();
   }
