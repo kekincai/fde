@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { contentTypeLabels, decisionLabels, japanLensLabels, pillarLabels, priorityMeta, sourceKindLabels, type Article } from '../../data/articles';
+import { fetchPublic } from '../../lib/publicApi';
 import { fromApi, usefulNote, type ApiArticle } from './model';
 import { ArticleLink, ChapterLink, PaperHeader, SectionLink, SiteFooter, usePaper } from './Paper';
 import { actionItems, hostOf, kanjiDigits, kanjiMonthDay, kanjiNum, kanjiTime, monthDay, splitHeadline, zen } from './typeset';
@@ -35,7 +36,7 @@ function useRelated(article: Article | null) {
   useEffect(() => {
     if (!chapterId) return;
     const controller = new AbortController();
-    fetch(`/api/articles?chapter=${encodeURIComponent(chapterId)}&pageSize=5`, { signal: controller.signal })
+    fetchPublic(`/api/articles?chapter=${encodeURIComponent(chapterId)}&pageSize=5`, controller.signal)
       .then((response) => response.ok ? response.json() as Promise<{ articles?: ApiArticle[] }> : { articles: [] })
       .then((data) => {
         const items = (data.articles ?? []).map(fromApi).filter((item): item is Article => Boolean(item) && item?.id !== articleId).slice(0, 4);

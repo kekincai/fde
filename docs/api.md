@@ -13,7 +13,7 @@
 | GET | `/api/coverage` | 24章の供給状況（`healthy / thin / empty`） |
 | POST | `/api/analytics/events` | 匿名の利用イベント（同一 origin、回数制限あり） |
 
-`/api/articles`、`/api/articles/:id`、`/api/overview`、`/api/coverage` は edge cache されます。
+`/api/articles`、`/api/articles/:id`、`/api/overview`、`/api/coverage` は edge cache されます。Cloudflare の Browser Cache TTL が `max-age` を4時間に延ばすため、画面側は `fetchPublic`（`cache: 'no-cache'`）で毎回サーバーへ問い合わせます。
 
 ### `/api/articles` の検索条件
 

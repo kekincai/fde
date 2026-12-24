@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 
 import type { Article, Channel } from '../data/articles';
 import { track, type AnalyticsSection } from '../lib/analytics';
+import { fetchPublic } from '../lib/publicApi';
 import AboutFde from './radar/AboutFde';
 import AuthDrawer from './radar/AuthDrawer';
 import FrontPage from './radar/FrontPage';
@@ -43,7 +44,7 @@ function scrollToId(id: string, tries = 20) {
 
 /** Direct links to 二面 (`?a=<id>`) that are not on the loaded page. Only a 404 means "not found". */
 async function findArticle(id: string, signal: AbortSignal): Promise<Article | null> {
-  const response = await fetch(`/api/articles/${encodeURIComponent(id)}`, { signal });
+  const response = await fetchPublic(`/api/articles/${encodeURIComponent(id)}`, signal);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`article lookup failed: ${response.status}`);
   const data = await response.json() as { article?: ApiArticle | null };
@@ -100,9 +101,9 @@ export default function RadarApp() {
       setSavedIds(data.bookmarkIds ?? []);
       if (!data.user?.isAdmin && new URLSearchParams(window.location.search).get('v') === 'admin') leaveAdmin();
     }).catch(() => undefined);
-    fetch('/api/overview').then((response) => okJson<Overview>(response)).then(setOverview).catch(() => undefined)
+    fetchPublic('/api/overview').then((response) => okJson<Overview>(response)).then(setOverview).catch(() => undefined)
       .finally(() => setOverviewSettled(true));
-    fetch('/api/coverage').then((response) => okJson<{ chapters?: CoverageChapter[] }>(response)).then((data) => setCoverage(data.chapters ?? [])).catch(() => undefined);
+    fetchPublic('/api/coverage').then((response) => okJson<{ chapters?: CoverageChapter[] }>(response)).then((data) => setCoverage(data.chapters ?? [])).catch(() => undefined);
   }, [update]);
 
   useEffect(() => {

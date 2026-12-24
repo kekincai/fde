@@ -8,6 +8,7 @@
 import { forwardRef, useEffect, useId, useMemo, useState, type FocusEvent, type ReactNode, type Ref } from 'react';
 
 import { japanLensLabels, pillarLabels, priorityMeta, topics, type Article, type Priority, type Region, type SortOrder } from '../../data/articles';
+import { fetchPublic } from '../../lib/publicApi';
 import { fromApi, isThinChapter, parseDate, usefulNote, type ApiArticle, type CoverageChapter, type Pagination } from './model';
 import { ArticleLink, ChapterLink, Daiji, onPlainClick, SectionLink, SiteFooter, usePaper } from './Paper';
 import { actionItems, countLabel, jstParts, kanjiMonthDay, kanjiNum, kanjiTime, monthDay, paperDate, paperDay, paperWeekday, pillarOrder, splitHeadline, zen } from './typeset';
@@ -45,7 +46,7 @@ const topUpUrl = (pillar: string) => `/api/articles?pillar=${encodeURIComponent(
 async function loadFeed(url: string, signal?: AbortSignal): Promise<Feed> {
   const hit = feedCache.get(url);
   if (hit && Date.now() - hit.at < FEED_TTL) return hit.feed;
-  const response = await fetch(url, { signal });
+  const response = await fetchPublic(url, signal);
   if (!response.ok) throw new Error(String(response.status));
   const data = await response.json() as { articles?: ApiArticle[]; pagination?: { total?: number } };
   const list = (data.articles ?? []).map(fromApi).filter((item): item is Article => Boolean(item));

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import type { Article } from '../../data/articles';
+import { fetchPublic } from '../../lib/publicApi';
 import { fromApi, type ApiArticle, type Pagination } from './model';
 import type { RadarState } from './useRadarState';
 
@@ -33,7 +34,7 @@ export function useArticles(state: RadarState, { enabled, userKey, onUnauthorize
       if (priority !== 'ALL') params.set('priority', priority);
       if (query.trim()) params.set('q', query.trim());
       const endpoint = channel === 'saved' ? `/api/bookmarks?${params}` : `/api/articles?${params}`;
-      fetch(endpoint, { signal: controller.signal }).then(async (response) => {
+      fetchPublic(endpoint, controller.signal).then(async (response) => {
         setUnavailable(response.status === 503);
         if (response.status === 401) {
           onUnauthorized();
