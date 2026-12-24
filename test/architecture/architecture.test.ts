@@ -1,5 +1,5 @@
 /**
- * The architecture's rules, checked on every test run. docs/governance/architecture.md explains
+ * The architecture's rules, checked on every test run. docs/governance/architecture-map.md explains
  * each rule; change the tables below only together with that document.
  */
 import assert from 'node:assert/strict';
@@ -57,7 +57,7 @@ test('worker layers depend only on the layers below them', () => {
   };
   for (const file of production.filter((name) => area(name) === 'worker')) {
     const layer = workerLayer(file);
-    assert.ok(below[layer], `${file}: unknown layer "${layer}"; add it to the table and to docs/governance/architecture.md`);
+    assert.ok(below[layer], `${file}: unknown layer "${layer}"; add it to the table and to docs/governance/architecture-map.md`);
     for (const target of importsOf(file).filter((name) => area(name) === 'worker')) {
       const targetLayer = workerLayer(target);
       assert.ok(targetLayer === layer || below[layer].includes(targetLayer), `${file} (${layer}) must not import ${target} (${targetLayer})`);
