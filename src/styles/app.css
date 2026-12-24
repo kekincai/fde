@@ -225,7 +225,9 @@ select.field { padding-right: 32px; appearance: none; background: var(--paper) u
 .fp-daiji-box { display: flex; align-items: center; justify-content: center; padding: 10px 16px; border: 2px solid var(--ink); background: var(--surface); font-size: 28px; line-height: 1; }
 .fp-dateline { display: flex; flex-direction: column; justify-content: center; gap: 4px; font: 12px/1.5 var(--serif); }
 .tate-ok .fp-daiji-box { width: 60px; height: 236px; padding: 0; }
-.tate-ok .fp-dateline { height: 236px; justify-content: flex-start; gap: 10px; }
+/* Reserve the four date lines up front: they arrive with /api/overview, and Chrome does not always
+   re-measure .fp-title when its vertical content grows, which printed the date over the stats. */
+.tate-ok .fp-dateline { height: 236px; min-width: calc(4 * 1.5em + 30px); justify-content: flex-start; gap: 10px; }
 
 .fp-stats { flex: 0 0 auto; display: grid; grid-template-columns: auto auto; align-content: center; gap: 2px 12px; padding: 0 14px; border-inline: 1px solid var(--ink); font: 12px/1.5 var(--serif); }
 .fp-stat { display: contents; }
@@ -439,7 +441,7 @@ html:not(.tate-ok) .fp-top-body { columns: 3 220px; column-gap: 22px; column-rul
   .fp-daiji-box { padding: 6px 10px; font-size: 18px; letter-spacing: .06em; }
   .tate-ok .fp-daiji-box { width: 36px; height: 128px; padding: 0; font-size: 15px; }
   .fp-dateline { font-size: 11px; line-height: 1.4; }
-  .tate-ok .fp-dateline { height: 128px; gap: 6px; }
+  .tate-ok .fp-dateline { height: 128px; min-width: calc(3 * 1.4em + 12px); gap: 6px; }
   .fp-stats { grid-area: stats; align-self: end; align-content: end; gap: 4px 10px; padding: 0 0 10px; border: 0; }
   .fp-side { grid-area: side; padding: 10px 0; }
   .fp-guide { display: none; }
