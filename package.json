@@ -11,6 +11,8 @@
     "check": "astro check",
     "lint": "eslint .",
     "test": "node --import tsx --test \"worker/**/*.test.ts\" \"src/**/*.test.ts\" \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "verify": "npm run lint && npm run typecheck && npm run check && npm test && npm run build",
     "cf:dev": "npm run build && wrangler dev",
     "cf:deploy": "npm run build && wrangler deploy",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
