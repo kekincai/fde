@@ -4,9 +4,10 @@
  * The sources table: the registry's configuration mirrored into D1, plus each source's runtime
  * state (cache validators, last success, failures, backoff). Only this module writes it.
  */
+import type { ContentType, SourceKind } from '../../shared/taxonomy';
 import { isDeferredYoutubeFeedFailure, sourceBackoffSeconds } from './fetchPolicy';
 import type { FetchFailure, FetchMeta } from './fetchSource';
-import { chaptersFor, collectionStreamFor, sourceRegistry, type ContentType, type FdePillar, type SourceKind, type SourceRecord } from './sourceRegistry';
+import { chaptersFor, collectionStreamFor, sourceRegistry, type FdePillar, type SourceRecord } from './sourceRegistry';
 
 /**
  * The dispatch cron fires every six hours on the minute and a source finishes some seconds later,

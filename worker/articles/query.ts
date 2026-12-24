@@ -1,8 +1,9 @@
 /// <reference types="@cloudflare/workers-types" />
 
+import type { SortOrder } from '../../shared/taxonomy';
 import { channelCondition } from './channels';
 import { buildFtsQuery } from './search';
-import { articleOrderBy, normalizeArticleSort, type ArticleSort } from './sort';
+import { articleOrderBy, normalizeArticleSort } from './sort';
 import { visibleArticles } from './visibility';
 
 /** The reader's filters, as the list endpoints accept them in the query string. */
@@ -14,7 +15,7 @@ export type ArticleFilter = {
   topicLayer: string;
   chapter: string;
   channel: string;
-  sort: ArticleSort;
+  sort: SortOrder;
   page: number;
   pageSize: number;
 };

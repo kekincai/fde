@@ -13,7 +13,7 @@ import { persistArchive } from './archive';
 import { readKnownCandidates, readParkedCandidates, recordCandidate, touchCandidates, type PreparedItem } from './candidates';
 import { itemTimeConfidence } from './enrich';
 import { fetchSourceItems, type FetchFailure, type FetchRequest } from './fetchSource';
-import { publishArticle } from './publish';
+import { publishArticle, publishedTimeCorrection } from './publish';
 import { evaluateCandidate, isBeforePublicBaseline, reviewWithWorkersAI, type SemanticDecision } from './review';
 import { markSourceFailure, markSourceSuccess } from './sources';
 import type { SourceRecord } from './sourceRegistry';
@@ -166,14 +166,7 @@ export async function ingestSource(env: IngestEnv, source: SourceRecord, options
       const alreadyReviewed = prior?.status === 'pending' && prior.semantic_decision !== 'pending';
       if (prior && (prior.status === 'published' || prior.status === 'rejected' || alreadyReviewed)) {
         if (prior.status === 'published' && prior.published_article_id && item.timeConfidence !== undefined) {
-          // Only a timestamp at least as precise, and only when it actually differs.
-          timeUpdates.push(env.DB.prepare(
-            `UPDATE articles SET published_at = ?, published_at_original = ?, source_updated_at = ?,
-               crawl_run_at = ?, time_confidence = ?, updated_at = CURRENT_TIMESTAMP
-             WHERE id = ? AND COALESCE(time_confidence, 0) <= ?
-               AND (published_at IS NOT ? OR time_confidence IS NOT ?)`
-          ).bind(item.publishedAt, item.publishedAt, item.publishedAt, new Date().toISOString(), item.timeConfidence,
-            prior.published_article_id, item.timeConfidence, item.publishedAt, item.timeConfidence));
+          timeUpdates.push(publishedTimeCorrection(env.DB, prior.published_article_id, item.publishedAt, item.timeConfidence));
         }
         run.duplicates += 1;
         seenAgain.push(candidate.candidateId);

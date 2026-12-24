@@ -1,4 +1,5 @@
-import type { Article, Priority, Region } from '../../data/articles';
+import type { Priority, Region } from '../../../shared/taxonomy';
+import type { Article } from '../../data/articles';
 
 export type ApiArticle = Partial<Record<keyof Article, unknown>> & {
   id?: string;

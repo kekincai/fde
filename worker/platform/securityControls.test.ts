@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 
-import { BodyTooLargeError, consumeRequestLimit, hasConfiguredBearerToken, isPublicAnalyticsEvent, readLimitedText } from './securityControls.ts';
+import { BodyTooLargeError, consumeRequestLimit, hasConfiguredBearerToken, readLimitedText } from './securityControls.ts';
 
 test('operator bearer authorization fails closed but accepts the configured secret', () => {
   assert.equal(hasConfiguredBearerToken(null), false);
@@ -11,15 +11,6 @@ test('operator bearer authorization fails closed but accepts the configured secr
   assert.equal(hasConfiguredBearerToken(null, 'secret'), false);
   assert.equal(hasConfiguredBearerToken('Bearer wrong', 'secret'), false);
   assert.equal(hasConfiguredBearerToken('Bearer secret', 'secret'), true);
-});
-
-test('public analytics permits reading events but not server-owned bookmark events', () => {
-  for (const event of ['page_view', 'section_view', 'article_open', 'source_click']) {
-    assert.equal(isPublicAnalyticsEvent(event), true);
-  }
-  for (const event of ['bookmark_save', 'bookmark_remove', null, 'unknown']) {
-    assert.equal(isPublicAnalyticsEvent(event), false);
-  }
 });
 
 test('body reader accepts the byte limit and rejects misleading or absent lengths', async () => {

@@ -1,8 +1,8 @@
+import type { ContentType, CorePillar, SourceKind } from '../../shared/taxonomy';
 import type { ChapterId } from '../articles/chapters';
 
-export type SourceKind = 'official' | 'careers' | 'platform' | 'government' | 'media' | 'community' | 'research' | 'report' | 'video';
-export type ContentType = 'news' | 'blog' | 'video' | 'paper' | 'report' | 'release' | 'case-study' | 'career';
-export type FdePillar = 'Customer' | 'Build' | 'Deploy' | 'Govern' | 'Organization' | 'Japan';
+/** A source's default pillar; 'Japan' marks a Japanese source whose items fall back to Deploy. */
+export type FdePillar = CorePillar | 'Japan';
 export type CollectionStream = 'official-change' | 'customer-outcome' | 'production-pattern' | 'japan-government' | 'japan-enterprise' | 'field-note' | 'research' | 'report' | 'talent' | 'video';
 
 export type SourceRecord = {

@@ -1,11 +1,11 @@
-export type ArticleSort = 'newest' | 'priority' | 'published';
+import type { SortOrder } from '../../shared/taxonomy';
 
-export function normalizeArticleSort(value?: string): ArticleSort {
+export function normalizeArticleSort(value?: string): SortOrder {
   if (value === 'priority' || value === 'published') return value;
   return 'newest';
 }
 
-export function articleOrderBy(sort: ArticleSort): string {
+export function articleOrderBy(sort: SortOrder): string {
   const collectedAt = "COALESCE(NULLIF(a.first_seen_at, ''), NULLIF(a.discovered_at, ''), a.created_at)";
   const publishedAt = `COALESCE(NULLIF(a.published_at, ''), ${collectedAt})`;
   if (sort === 'priority') {

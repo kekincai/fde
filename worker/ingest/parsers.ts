@@ -4,13 +4,12 @@
  */
 import { XMLParser } from 'fast-xml-parser';
 
+import type { ContentType, CorePillar } from '../../shared/taxonomy';
 import { cleanText } from '../platform/text';
 import { collectionStreamFor } from './sourceRegistry';
-import type { ContentType, FdePillar, SourceRecord } from './sourceRegistry';
+import type { SourceRecord } from './sourceRegistry';
 import { AI_PATTERN, DELIVERY_PATTERN, FIELD_PATTERN, QUALITY_PATTERN, ROLE_PATTERN } from './vocabulary';
 import { parseYoutubeChannelPage } from './youtubeFallback';
-
-export type CorePillar = Exclude<FdePillar, 'Japan'>;
 
 export type DiscoveredItem = {
   externalItemId: string;

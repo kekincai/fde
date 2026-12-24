@@ -1,7 +1,7 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 
-import { SITE_URL } from './src/data/site.ts';
+import { SITE_URL } from './shared/site.ts';
 
 export default defineConfig({
   output: 'static',

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { pillars, topics, type Channel, type Priority, type Region, type SortOrder } from '../../data/articles';
+import type { Priority, Region, SortOrder } from '../../../shared/taxonomy';
+import { pillars, topics, type Channel } from '../../data/articles';
 
 export type RadarView = 'about' | 'radar' | 'knowledge' | 'admin';
 

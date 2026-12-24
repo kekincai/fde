@@ -1,11 +1,10 @@
 /// <reference types="@cloudflare/workers-types" />
 
+import { ANALYTICS_SECTIONS, DEVICE_TYPES, PUBLIC_EVENTS } from '../../shared/analytics';
 import { sha256 } from '../platform/hash';
-import { isPublicAnalyticsEvent } from '../platform/securityControls';
 import { cleanText } from '../platform/text';
 
-const SECTIONS = new Set(['about', 'action', 'japan', 'research', 'saved', 'admin']);
-const DEVICES = new Set(['desktop', 'tablet', 'mobile']);
+const known = (values: readonly string[], value: unknown): value is string => typeof value === 'string' && values.includes(value);
 
 /** What the reader app may report (`POST /api/analytics/events`). */
 export type PublicEventPayload = {
@@ -20,12 +19,13 @@ export type PublicEvent = {
 
 /** Normalizes a reported event; null when its name is not one readers may send. */
 export function parsePublicEvent(payload: PublicEventPayload): PublicEvent | null {
-  if (!isPublicAnalyticsEvent(payload.eventName)) return null;
+  // bookmark_save / bookmark_remove are recorded by the server only (recordBookmarkEvent).
+  if (!known(PUBLIC_EVENTS, payload.eventName)) return null;
   const rawReferrer = cleanText(payload.referrerHost ?? '').toLowerCase().slice(0, 120);
   return {
     eventName: payload.eventName,
-    section: SECTIONS.has(payload.section ?? '') ? payload.section! : '',
-    deviceType: DEVICES.has(payload.deviceType ?? '') ? payload.deviceType! : 'desktop',
+    section: known(ANALYTICS_SECTIONS, payload.section) ? payload.section : '',
+    deviceType: known(DEVICE_TYPES, payload.deviceType) ? payload.deviceType : 'desktop',
     visitorId: cleanText(payload.visitorId ?? '').slice(0, 80),
     sessionId: cleanText(payload.sessionId ?? '').slice(0, 80),
     referrerHost: /^(direct|self|[a-z0-9.-]+)$/.test(rawReferrer) ? rawReferrer : '',

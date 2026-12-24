@@ -111,3 +111,17 @@ export async function publishArticle(
   ]);
   return stored.id;
 }
+
+/**
+ * A known article seen again with a publication time: stored only when it is at least as precise
+ * as the one on record, and only when it actually differs.
+ */
+export function publishedTimeCorrection(db: D1Database, articleId: string, publishedAt: string, timeConfidence: number): D1PreparedStatement {
+  return db.prepare(
+    `UPDATE articles SET published_at = ?, published_at_original = ?, source_updated_at = ?,
+       crawl_run_at = ?, time_confidence = ?, updated_at = CURRENT_TIMESTAMP
+     WHERE id = ? AND COALESCE(time_confidence, 0) <= ?
+       AND (published_at IS NOT ? OR time_confidence IS NOT ?)`
+  ).bind(publishedAt, publishedAt, publishedAt, new Date().toISOString(), timeConfidence,
+    articleId, timeConfidence, publishedAt, timeConfidence);
+}

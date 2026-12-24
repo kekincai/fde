@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import type { AnalyticsSection } from '../../shared/analytics';
 import type { Article, Channel } from '../data/articles';
-import { track, type AnalyticsSection } from '../lib/analytics';
+import { track } from '../lib/analytics';
 import { fetchPublic } from '../lib/publicApi';
 import AboutFde from './radar/AboutFde';
 import AuthDrawer from './radar/AuthDrawer';

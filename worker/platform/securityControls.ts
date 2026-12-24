@@ -9,12 +9,6 @@ export function hasConfiguredBearerToken(header: string | null, token?: string):
   return Boolean(token && header === `Bearer ${token}`);
 }
 
-const PUBLIC_ANALYTICS_EVENTS = new Set(['page_view', 'section_view', 'article_open', 'source_click']);
-
-export function isPublicAnalyticsEvent(value: unknown): value is string {
-  return typeof value === 'string' && PUBLIC_ANALYTICS_EVENTS.has(value);
-}
-
 export async function readLimitedText(input: Request | Response, maxBytes: number): Promise<string> {
   const declaredLength = Number(input.headers.get('content-length'));
   if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {

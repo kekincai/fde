@@ -7,7 +7,7 @@ import { createContext, useContext, type MouseEvent, type ReactNode } from 'reac
 import type { Article } from '../../data/articles';
 import { type CoverageChapter, type Overview, type User } from './model';
 import { printPaper } from './print';
-import { REPO_URL, SITE_HOST } from '../../data/site';
+import { REPO_URL, SITE_HOST } from '../../../shared/site';
 import { kanjiNum, paperDate, type Issue } from './typeset';
 import type { RadarState } from './useRadarState';
 

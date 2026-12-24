@@ -3,9 +3,10 @@
  * priority, action and scores stored with a published article. Pure functions; the semantic
  * review (review.ts) may override some of these fields.
  */
+import { PILLAR_LABELS_JA, TOPIC_LAYERS, type ContentType, type CorePillar, type JapanLens, type Priority, type TopicLayer } from '../../shared/taxonomy';
 import { isBackgroundContent } from '../articles/channels';
-import { compactTags, type CorePillar, type DiscoveredItem } from './parsers';
-import type { ContentType, SourceRecord } from './sourceRegistry';
+import { compactTags, type DiscoveredItem } from './parsers';
+import type { SourceRecord } from './sourceRegistry';
 import {
   AI_PATTERN, BUILD_PATTERN, CUSTOMER_PATTERN, DELIVERY_PATTERN, DEPLOY_PATTERN,
   GOVERN_PATTERN, ORG_PATTERN, QUALITY_PATTERN, ROLE_PATTERN
@@ -29,10 +30,10 @@ export function enrichItem(source: SourceRecord, item: DiscoveredItem): Discover
 
 export type Intelligence = {
   corePillar: CorePillar;
-  japanLens: string;
+  japanLens: JapanLens | '';
   topicLayers: string[];
   affectedStack: string[];
-  priorityLevel: 'P0' | 'P1' | 'P2';
+  priorityLevel: Priority;
   recommendedAction: string;
   evidence: string;
   relevanceScore: number;
@@ -44,17 +45,21 @@ export type Intelligence = {
   timeConfidence: number;
 };
 
+const TOPIC_LAYER_PATTERNS: Record<TopicLayer, RegExp> = {
+  Identity: /(identity|permission|auth|認証|権限)/i,
+  Observability: /(observab|monitor|telemetry|監視|可観測)/i,
+  Integration: /(integrat|connector|連携|統合)/i,
+  Cost: /(cost|roi|価格|コスト)/i,
+  Evaluation: /(eval|benchmark|評価|品質)/i,
+  'Human-in-the-loop': /(human.in.the.loop|human oversight|人間|承認)/i,
+  'Change Management': /(change management|adoption|定着|組織変革)/i
+};
+
 export function inferIntelligence(source: SourceRecord, item: DiscoveredItem): Intelligence {
   const text = `${item.title} ${item.summary} ${item.tags.join(' ')} ${item.subtopic ?? ''}`;
   const corePillar: CorePillar = item.pillar ?? inferPillar(source, text);
   const topicLayers = compactTags([
-    /(identity|permission|auth|認証|権限)/i.test(text) ? 'Identity' : '',
-    /(observab|monitor|telemetry|監視|可観測)/i.test(text) ? 'Observability' : '',
-    /(integrat|connector|連携|統合)/i.test(text) ? 'Integration' : '',
-    /(cost|roi|価格|コスト)/i.test(text) ? 'Cost' : '',
-    /(eval|benchmark|評価|品質)/i.test(text) ? 'Evaluation' : '',
-    /(human.in.the.loop|human oversight|人間|承認)/i.test(text) ? 'Human-in-the-loop' : '',
-    /(change management|adoption|定着|組織変革)/i.test(text) ? 'Change Management' : '',
+    ...TOPIC_LAYERS.map((layer) => TOPIC_LAYER_PATTERNS[layer].test(text) ? layer : ''),
     item.subtopic || 'AI Delivery'
   ]);
   const affectedStack = compactTags([
@@ -92,7 +97,7 @@ export function inferIntelligence(source: SourceRecord, item: DiscoveredItem): I
   const noveltyScore = ageDays <= 7 ? 95 : ageDays <= 30 ? 75 : 45;
   const clientFitScore = background ? 35 : CUSTOMER_PATTERN.test(text) || operational ? 80 : 55;
   const priorityScore = Math.round(relevanceScore * .25 + actionabilityScore * .3 + authorityScore * .2 + noveltyScore * .1 + clientFitScore * .15);
-  const japanLens = source.country !== 'JP' ? ''
+  const japanLens: Intelligence['japanLens'] = source.country !== 'JP' ? ''
     : source.kind === 'government' ? (/(regulat|policy|規制|指針|ガイドライン)/i.test(text) ? 'Regulation' : 'Government')
       : source.kind === 'community' || source.kind === 'careers' ? 'Engineering Community'
         : CUSTOMER_PATTERN.test(text) ? 'Case Study' : 'Enterprise';
@@ -176,14 +181,10 @@ export function inferSubtopic(pillar: CorePillar, value: string): string {
   return 'FDE Philosophy / Role';
 }
 
-const pillarNamesJa: Record<CorePillar, string> = {
-  Customer: '顧客課題', Build: '構築', Deploy: '本番導入', Govern: '統制・安全', Organization: '組織・定着'
-};
-
 function makeSummaryJa(source: SourceRecord, item: DiscoveredItem, pillar: CorePillar, subtopic: string): string {
   if (/[ぁ-んァ-ヶ一-龠]/u.test(item.summary) && item.summary.length >= 40) return item.summary.slice(0, 320);
   const type = contentTypeLabel(source.contentType);
-  return `${source.name}が公開した${type}です。「${item.title}」を通じて、${pillarNamesJa[pillar]}領域の${subtopic}に関する変化を確認できます。`;
+  return `${source.name}が公開した${type}です。「${item.title}」を通じて、${PILLAR_LABELS_JA[pillar]}領域の${subtopic}に関する変化を確認できます。`;
 }
 
 function contentTypeLabel(type: ContentType): string {
@@ -193,5 +194,5 @@ function contentTypeLabel(type: ContentType): string {
 /** Relevance tags shown on 二面 (「影響」): the pillar's reader-facing name and the subtopic. */
 export function inferRelevanceTags(source: SourceRecord, item: DiscoveredItem): string[] {
   const pillar = item.pillar ?? inferPillar(source, item.title);
-  return [pillarNamesJa[pillar], item.subtopic].filter((label): label is string => Boolean(label)).slice(0, 2);
+  return [PILLAR_LABELS_JA[pillar], item.subtopic].filter((label): label is string => Boolean(label)).slice(0, 2);
 }

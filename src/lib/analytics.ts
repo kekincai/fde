@@ -1,5 +1,4 @@
-export type AnalyticsSection = 'about' | 'action' | 'japan' | 'research' | 'saved' | 'admin';
-type AnalyticsEvent = 'page_view' | 'section_view' | 'article_open' | 'source_click';
+import type { AnalyticsSection, DeviceType, PublicEventName } from '../../shared/analytics';
 
 function visitorId(): string {
   const key = 'fde-radar-visitor';
@@ -12,7 +11,7 @@ function visitorId(): string {
   } catch { return ''; }
 }
 
-function deviceType(): 'desktop' | 'tablet' | 'mobile' {
+function deviceType(): DeviceType {
   if (window.innerWidth < 680) return 'mobile';
   if (window.innerWidth < 1024) return 'tablet';
   return 'desktop';
@@ -37,7 +36,7 @@ function referrerHost(): string {
   } catch { return ''; }
 }
 
-export function track(eventName: AnalyticsEvent, section: AnalyticsSection, articleId?: string): void {
+export function track(eventName: PublicEventName, section: AnalyticsSection, articleId?: string): void {
   if (navigator.doNotTrack === '1') return;
   try {
     const body = JSON.stringify({

@@ -1,9 +1,10 @@
 import { Fragment, useMemo } from 'react';
 
+import { CORE_PILLARS } from '../../../shared/taxonomy';
 import { pillarLabels, type Article } from '../../data/articles';
 import { dayKey, isThinChapter, type CoverageChapter } from './model';
 import { ArticleLink, ChapterLink, PaperHeader, SiteFooter, usePaper } from './Paper';
-import { kanjiNum, kanjiTime, pillarOrder, pillarOrdinals } from './typeset';
+import { kanjiNum, kanjiTime, pillarOrdinals } from './typeset';
 
 type QuestionsPageProps = {
   /** Latest 一面 list, for 「きょうの一面の章」 and today's new titles per chapter. */
@@ -134,7 +135,7 @@ export default function QuestionsPage({ articles }: QuestionsPageProps) {
 
     {chapters.length === 0
       ? <p className="notice">集計を読み込んでいます…</p>
-      : pillarOrder.map((pillar, index) => <Dan key={pillar} pillar={pillar} index={index} chapters={chapters.filter((item) => item.pillar === pillar)} newByChapter={newByChapter} onFront={onFront} />)}
+      : CORE_PILLARS.map((pillar, index) => <Dan key={pillar} pillar={pillar} index={index} chapters={chapters.filter((item) => item.pillar === pillar)} newByChapter={newByChapter} onFront={onFront} />)}
 
     <footer className="qp-legend">
       <p>

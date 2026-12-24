@@ -1,4 +1,5 @@
-import { priorityMeta, type Priority } from '../../data/articles';
+import type { Priority } from '../../../shared/taxonomy';
+import { priorityMeta } from '../../data/articles';
 import { PaperHeader, SectionLink, SiteFooter, usePaper } from './Paper';
 import { countLabel, kanjiNum, kanjiTime, zen } from './typeset';
 

@@ -1,4 +1,4 @@
-import type { FdePillar } from '../ingest/sourceRegistry';
+import type { CorePillar } from '../../shared/taxonomy';
 
 export type ChapterId =
   | 'customer.problem' | 'customer.use-case' | 'customer.process' | 'customer.roi'
@@ -9,7 +9,7 @@ export type ChapterId =
 
 export type ChapterDefinition = {
   id: ChapterId;
-  pillar: Exclude<FdePillar, 'Japan'>;
+  pillar: CorePillar;
   titleJa: string;
   questionJa: string;
   minimumPublished: number;
@@ -43,7 +43,7 @@ export const chapterDefinitions: ChapterDefinition[] = [
   { id: 'organization.ai-native', pillar: 'Organization', titleJa: 'AI-native組織', questionJa: '組織と仕事をAI前提でどう再設計するのか', minimumPublished: 6, minimumSources: 3 }
 ];
 
-export function inferChapter(pillar: Exclude<FdePillar, 'Japan'>, value: string): ChapterId {
+export function inferChapter(pillar: CorePillar, value: string): ChapterId {
   const text = value.normalize('NFKC').toLowerCase();
   // Strong operational concepts take precedence over a broad model-assigned
   // pillar. This keeps identity and observability articles from disappearing

@@ -1,3 +1,4 @@
+import { CORE_PILLARS, type CorePillar } from '../../shared/taxonomy';
 import type { SourceRecord } from './sourceRegistry';
 import { AI_PATTERN, BUILD_PATTERN, DELIVERY_PATTERN, matchesIncludeTerms, ROLE_PATTERN } from './vocabulary';
 
@@ -22,7 +23,7 @@ export type SemanticDecision = {
   decision: 'publish' | 'review' | 'reject';
   confidence: number;
   vetoes?: Record<SemanticVeto, boolean>;
-  corePillar: 'Customer' | 'Build' | 'Deploy' | 'Govern' | 'Organization';
+  corePillar: CorePillar;
   topics: string[];
   signalType: string;
   relevanceScore: number;
@@ -237,7 +238,7 @@ export async function reviewWithWorkersAI(ai: Ai, source: SourceRecord, item: Ca
       decision: { type: 'string', enum: ['publish', 'reject'] },
       confidence: { type: 'number' },
       whyItMattersJa: { type: 'string' },
-      corePillar: { type: 'string', enum: ['Customer', 'Build', 'Deploy', 'Govern', 'Organization'] },
+      corePillar: { type: 'string', enum: [...CORE_PILLARS] },
       topics: { type: 'array', items: { type: 'string' }, maxItems: 5 },
       signalType: { type: 'string' },
       relevanceScore: { type: 'number' },
@@ -260,8 +261,7 @@ export async function reviewWithWorkersAI(ai: Ai, source: SourceRecord, item: Ca
   const vetoes = Object.fromEntries(Object.keys(SEMANTIC_VETOES).map((key) => [key, vetoValue[key] === true])) as Record<SemanticVeto, boolean>;
   const confidence = semanticConfidence(value.confidence);
   const verdict = semanticVerdict(value.decision, vetoes, confidence);
-  const pillar = ['Customer', 'Build', 'Deploy', 'Govern', 'Organization'].includes(String(value.corePillar))
-    ? value.corePillar as SemanticDecision['corePillar'] : 'Deploy';
+  const pillar = (CORE_PILLARS as readonly unknown[]).includes(value.corePillar) ? value.corePillar as CorePillar : 'Deploy';
   return {
     decision: verdict.decision,
     confidence,

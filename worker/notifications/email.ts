@@ -1,4 +1,4 @@
-import { SITE_URL } from '../../src/data/site';
+import { SITE_URL } from '../../shared/site';
 import { visibleArticles } from '../articles/visibility';
 import { FETCH_RUN_TOTALS, fetchSuccessRate } from '../ingest/runs';
 import { sha256 } from '../platform/hash';

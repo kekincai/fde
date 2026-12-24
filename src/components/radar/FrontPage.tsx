@@ -7,11 +7,12 @@
  */
 import { forwardRef, useEffect, useId, useMemo, useState, type FocusEvent, type ReactNode, type Ref } from 'react';
 
-import { japanLensLabels, pillarLabels, priorityMeta, topics, type Article, type Priority, type Region, type SortOrder } from '../../data/articles';
+import { CORE_PILLARS, type Priority, type Region, type SortOrder } from '../../../shared/taxonomy';
+import { japanLensLabels, pillarLabels, priorityMeta, topics, type Article } from '../../data/articles';
 import { fetchPublic } from '../../lib/publicApi';
 import { fromApi, isThinChapter, parseDate, usefulNote, type ApiArticle, type CoverageChapter, type Pagination } from './model';
 import { ArticleLink, ChapterLink, Daiji, onPlainClick, SectionLink, SiteFooter, usePaper } from './Paper';
-import { actionItems, countLabel, jstParts, kanjiMonthDay, kanjiNum, kanjiTime, monthDay, paperDate, paperDay, paperWeekday, pillarOrder, splitHeadline, zen } from './typeset';
+import { actionItems, countLabel, jstParts, kanjiMonthDay, kanjiNum, kanjiTime, monthDay, paperDate, paperDay, paperWeekday, splitHeadline, zen } from './typeset';
 import { defaultState, urlFor, type RadarState } from './useRadarState';
 
 type FrontPageProps = {
@@ -67,7 +68,7 @@ function useFeed(url: string | null): Feed {
 }
 
 function pillarOf(article: Article): string {
-  return (pillarOrder as readonly string[]).includes(article.corePillar) ? article.corePillar : 'Customer';
+  return (CORE_PILLARS as readonly string[]).includes(article.corePillar) ? article.corePillar : 'Customer';
 }
 
 function heat(count: number): number {
@@ -197,7 +198,7 @@ function FilterStrip({ open }: { open: boolean }) {
     {state.channel !== 'saved' && <Options label="種類" value={state.channel} options={[['action', '実務'], ['research', 'リサーチ'], ['career', '求人']]} onPick={(channel) => set({ channel, chapter: '' })} />}
     <Options label="地域" value={state.region} options={regions} onPick={(region) => set({ region })} />
     <Options label="優先度" value={state.priority} options={[['ALL', 'すべて'], ['P0', 'P0 きょう対応'], ['P1', 'P1 今週検証'], ['P2', 'P2 背景学習']]} onPick={(priority) => set({ priority })} />
-    <Options label="工程" value={state.chapter ? '' : state.pillar} options={[['すべて', 'すべて'], ...pillarOrder.map((key) => [key, pillarLabels[key]] as [string, string])]} onPick={(pillar) => set({ pillar, chapter: '' })} />
+    <Options label="工程" value={state.chapter ? '' : state.pillar} options={[['すべて', 'すべて'], ...CORE_PILLARS.map((key) => [key, pillarLabels[key]] as [string, string])]} onPick={(pillar) => set({ pillar, chapter: '' })} />
     <Options label="テーマ" value={state.topic} options={topics.map((topic) => [topic, topic] as [string, string])} onPick={(topic) => set({ topic })} />
     <label className="fp-sort"><span>並び順</span>
       <select className="field" value={state.sort} onChange={(event) => set({ sort: event.target.value as SortOrder })}>{sortOptions.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select>
@@ -375,7 +376,7 @@ function QuestionTable({ coverage }: { coverage: CoverageChapter[] }) {
     <h2 id="fp-map-head" className="fp-map-head"><span><span className="fp-desk-inline">二十四の問い　記事の厚み</span><span className="fp-mob-inline">二十四の問い</span></span><SectionLink to="questions" className="fp-map-more">三面へ</SectionLink></h2>
     <p className="fp-map-note fp-desk">数字は公開記事数。赤枠は一次情報が足りない「薄い章」。</p>
     {coverage.length ? <table className="fp-map-table">
-      <tbody>{pillarOrder.map((pillar) => <tr key={pillar}>
+      <tbody>{CORE_PILLARS.map((pillar) => <tr key={pillar}>
         <th scope="row">{pillarLabels[pillar]}</th>
         <td><div className="fp-cells">{coverage.filter((item) => item.pillar === pillar).map((item) => <ChapterLink key={item.id} id={item.id}
           className={`fp-cell ${isThinChapter(item) ? 'is-thin' : `heat-${heat(item.publishedCount)}`}${state.chapter === item.id ? ' is-current' : ''}`}
@@ -446,10 +447,10 @@ const FrontPage = forwardRef<HTMLInputElement, FrontPageProps>(function FrontPag
   const japan = useFeed('/api/articles?region=Japan&pageSize=12');
 
   // Pillar columns: the rest of this page, topped up to three per column on the unfiltered paper.
-  const own = pillarOrder.map((pillar) => rest.filter((article) => pillarOf(article) === pillar));
-  const short = noTopUp || loading ? [] : pillarOrder.filter((_, index) => own[index].length < 3);
+  const own = CORE_PILLARS.map((pillar) => rest.filter((article) => pillarOf(article) === pillar));
+  const short = noTopUp || loading ? [] : CORE_PILLARS.filter((_, index) => own[index].length < 3);
   const [extra, setExtra] = useState<Record<string, Article[]>>(() => Object.fromEntries(
-    pillarOrder.flatMap((pillar) => { const hit = feedCache.get(topUpUrl(pillar)); return hit ? [[pillar, hit.feed.articles]] : []; })
+    CORE_PILLARS.flatMap((pillar) => { const hit = feedCache.get(topUpUrl(pillar)); return hit ? [[pillar, hit.feed.articles]] : []; })
   ));
   const shortKey = short.join(',');
   useEffect(() => {
@@ -467,7 +468,7 @@ const FrontPage = forwardRef<HTMLInputElement, FrontPageProps>(function FrontPag
   }, [extra, japan.articles, p0.articles, remember]);
   const onPage = new Set(articles.map((article) => article.id));
   const used = new Set<string>();
-  const columns = pillarOrder.map((pillar, index) => {
+  const columns = CORE_PILLARS.map((pillar, index) => {
     const items = [...own[index]];
     if (!noTopUp) for (const article of extra[pillar] ?? []) {
       if (items.length >= 3) break;

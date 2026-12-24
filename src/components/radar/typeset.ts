@@ -2,8 +2,8 @@
  * Newspaper typesetting helpers: kanji numerals for vertical text, the dated
  * masthead line, full-width conversion for short vertical labels.
  */
-import { pillarOrder, type Article } from '../../data/articles';
-import { SITE_NAME } from '../../data/site';
+import type { Article } from '../../data/articles';
+import { SITE_NAME } from '../../../shared/site';
 import { parseDate } from './model';
 
 const digits = '〇一二三四五六七八九';
@@ -136,7 +136,6 @@ export function hostOf(url: string): string {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
 }
 
-export { pillarOrder };
 
 export const pillarOrdinals = ['第一', '第二', '第三', '第四', '第五'];
 
