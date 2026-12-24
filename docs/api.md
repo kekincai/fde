@@ -1,6 +1,6 @@
 # API
 
-すべて `https://fde.kejincai.dev` の下にあります。詳細な request / response は `worker/index.ts` の各 route と型を正とします。API を変更したら、この表と画面の呼び出しを同じ commit で更新してください。
+すべて `https://fde.kejincai.dev` の下にあります。request / response の型は `shared/api.ts` を正とします（Worker と画面の両方がこの型を使います）。route は `worker/app.ts` に載っている各機能の `routes.ts` にあり、画面からの呼び出しは `src/lib/api.ts` だけが行います。API を変更したら、この表と画面の呼び出しを同じ commit で更新してください。
 
 ## 公開 API（認証不要）
 

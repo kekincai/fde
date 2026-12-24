@@ -15,7 +15,7 @@ flowchart TB
         Worker --> KV["KV<br/>集計スナップショット・メール通知の cooldown"]
         Worker --> Cache["Cache API<br/>公開 GET の edge cache"]
         Worker --> AI["Workers AI<br/>境界候補の意味判定"]
-        Cron["Cron Trigger<br/>0 */6 · */30 · 30 9（UTC）"] --> Worker
+        Cron["Cron Trigger<br/>0 */6 · */30（UTC）"] --> Worker
         Worker --> Queue["Cloudflare Queue<br/>1 Source / message"]
         Queue --> Consumer["Queue Consumer<br/>取得・判定・保存"]
         Consumer --> D1
@@ -128,35 +128,47 @@ erDiagram
 
 ```text
 .
+├── shared/                  # 画面と Worker が共有する語彙。どちらにも依存しない
+│   ├── site.ts              # サイト名・ドメイン・タイトル
+│   ├── taxonomy.ts          # 5本の柱、優先度、地域、チャンネル、並び順、記事種別
+│   ├── analytics.ts         # 画面が報告できる分析イベント
+│   └── api.ts               # API の request / response の型
 ├── src/
 │   ├── components/
 │   │   ├── RadarApp.tsx     # 公開画面の状態と画面 composition
-│   │   ├── radar/           # 一覧・詳細・絞り込み・認証・ナレッジマップ、URL 状態と取得の hook
+│   │   ├── radar/           # 一面・二面・三面・認証・紙面の部品、URL 状態と取得の hook
 │   │   └── AdminDashboard.tsx
-│   ├── data/                # 記事型・ラベル・サイト名とドメイン（site.ts）
-│   ├── lib/                 # ブラウザー側の最小分析
+│   ├── data/articles.ts     # 画面の記事型と表示ラベル
+│   ├── lib/api.ts           # Worker を呼ぶ唯一の場所（API client）
+│   ├── lib/analytics.ts     # ブラウザー側の最小分析
 │   ├── pages/               # Astro entry point（meta、フォント）
 │   └── styles/app.css       # デザイントークンと全画面のスタイル
 ├── worker/
-│   ├── index.ts             # Hono API、認証、取得、Queue consumer
-│   ├── parsers.ts           # RSS / API / HTML / YouTube の解析
-│   ├── vocabulary.ts        # 解析と Hard Gate が共有するキーワード
-│   ├── sourceRegistry.ts    # Source、取得方針、担当章
-│   ├── intelligence.ts      # Hard Gate と Workers AI 判定、公開ベースライン
-│   ├── fetchPolicy.ts       # User-Agent、backoff、Queue retry の数え方
-│   ├── emailNotifications.ts# 異常メールと日報
-│   ├── articleSort.ts       # 新着・重要度・公開日の安全な SQL ordering
-│   ├── chapters.ts          # 24章と分類規則
-│   └── *.test.ts            # 回帰テスト
+│   ├── index.ts             # fetch / scheduled / queue の入口
+│   ├── app.ts               # Hono app の組み立て（各機能の router を載せるだけ）
+│   ├── schedule.ts          # Cron ごとの処理
+│   ├── platform/            # binding（Env）、route guard、D1・KV・時刻・文字列の小道具
+│   ├── articles/            # 記事の読み出し：公開条件、一覧・検索、24章、集計
+│   ├── ingest/              # 収集：Source Registry、取得、解析、Hard Gate、意味判定、公開、archive
+│   ├── analytics/           # 分析イベントの受付と管理画面の集計
+│   ├── notifications/       # 異常メールと日報
+│   ├── accounts/            # Passkey、session、保存した記事
+│   └── **/*.test.ts         # 単体テスト（対象の隣に置く）
+├── test/
+│   ├── contract/            # HTTP・Cron・Queue の挙動を golden file と照合する契約テスト
+│   ├── architecture/        # 依存方向などの構造ルールを検査するテスト
+│   └── support/             # ローカル D1 / KV と外部 API の代役
 ├── migrations/
-│   ├── 0001...0025          # D1 schema とデータ補正
+│   ├── 0001...0026          # D1 schema とデータ補正
 │   └── postgres/            # 取得 snapshot 用 schema
 ├── public/                  # favicon、アイコン、manifest、robots.txt
 ├── design/                  # 紙面デザインの指示とブランドマーク
-├── docs/                    # この文書群と screenshots/
+├── docs/                    # この文書群、screenshots/、governance/（構造の地図と決定記録）
 ├── astro.config.mjs
 ├── wrangler.toml            # Cloudflare の binding、Cron、Queue
 └── package.json
 ```
 
-サイト名・ドメイン・リポジトリ URL は `src/data/site.ts` にまとめています。Worker の User-Agent（`worker/fetchPolicy.ts`）だけは相手サイトに見せる連絡先なので別に持ちます。
+サイト名・ドメイン・リポジトリ URL は `shared/site.ts` にまとめています。Worker の User-Agent（`worker/ingest/fetchPolicy.ts`）だけは相手サイトに見せる連絡先なので別に持ちます。
+
+Worker の各ディレクトリは下の層だけに依存します（`platform` ← `articles` ← `ingest` ← `analytics`・`notifications`、`accounts` は `platform`・`articles`・`analytics`）。この向き、テーブルごとの書き込み担当、公開条件の定義場所などは `test/architecture/` が `npm test` のたびに検査します。層ごとの公開インターフェースと決定の経緯は [governance/architecture-map.md](governance/architecture-map.md) と [governance/adr/](governance/adr/) にあります。

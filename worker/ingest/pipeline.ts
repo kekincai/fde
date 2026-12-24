@@ -93,7 +93,10 @@ async function processCandidate(env: IngestEnv, source: SourceRecord, candidate:
       semantic = await reviewWithWorkersAI(env.AI, source, item);
     } catch (error) {
       run.aiErrors += 1;
-      console.error('semantic review failed', source.id, errorMessage(error));
+      console.error({
+        event: 'ingest_semantic_review_failed', sourceId: source.id,
+        message: errorMessage(error), occurredAt: new Date().toISOString()
+      });
       await recordCandidate(env.DB, source, candidate, gate, undefined, 'pending');
       return;
     }

@@ -145,3 +145,11 @@ test('the site is named in shared/site.ts and nowhere else', () => {
     assert.doesNotMatch(text, /ＦＤＥレーダー|FDE Radar/, `${file} spells out the site's name; use SITE_NAME or SITE_NAME_LATIN`);
   }
 });
+
+test('the Worker logs structured events, never bare strings', () => {
+  for (const file of production.filter((name) => name.startsWith('worker/'))) {
+    for (const call of read(file).matchAll(/console\.(?:log|info|warn|error)\(\s*(\S)/g)) {
+      assert.equal(call[1], '{', `${file} logs something other than an { event, … } object`);
+    }
+  }
+});

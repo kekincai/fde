@@ -4,13 +4,12 @@
 
 ## 定期実行
 
-Cron は UTC で3本設定しています。
+Cron は UTC で2本設定しています。日報の Cron（`30 9 * * *`、日本時間18:30）は 2026-12-03 に `wrangler.toml` から外してあり、定期送信は止まっています。日報のコードと手動の試験送信（`POST /api/ingest/email/test`）は残っています。
 
 | Cron | 日本時間 | 処理 |
 |---|---|---|
 | `0 */6 * * *` | 6時間ごと | 期限を迎えた Source を Queue に投入 |
 | `*/30 * * * *` | 30分ごと | D1 の Source 健康状態を確認し、継続障害だけをメール通知 |
-| `30 9 * * *` | 毎日18:30 | 直近24時間の新着記事と収集健康度の日報をメール送信 |
 
 Queue consumer は `max_batch_size = 1`、`max_retries = 3`、`max_concurrency = 5` です。期限切れの認証 challenge・session・リクエスト制限レコードも定期収集時に削除します。
 
@@ -40,7 +39,7 @@ backfill は Source とページごとに message を分割します。URL の�
 
 ## Source を追加・変更する
 
-1. `worker/sourceRegistry.ts` に Source を追加する。
+1. `worker/ingest/sourceRegistry.ts` に Source を追加する。
 2. RSS / API / HTML の公開面、robots.txt、利用条件、取得頻度を確認する。
 3. `kind`、`contentType`、`stream`、`semanticPolicy`、`dailyItemCap` を設定する。
    - 公式 RSS / Atom があればページ解析より優先する。ページ解析は見出しリンクしか取れず、Hard Gate がほぼ全件を除外しやすい。
@@ -121,7 +120,7 @@ Cloudflare Free では Log Explorer の Scheduled Query と Email Sending が有
 | メール | 条件 | 重複制御 |
 |---|---|---|
 | 収集異常 | 24時間以上の長期 backoff、`consecutive_failures >= 3`、または最終成功が期待周期の3倍（最低24時間）を超過 | Source ごとに6時間の cooldown |
-| 日報 | 毎日18:30 JST | JST の日付ごとに1回 |
+| 日報 | 定期送信は停止中（Cron を戻せば毎日18:30 JST） | JST の日付ごとに1回 |
 
 収集異常はログの発生ではなく最終的な Source 状態で判定するため、一時的な失敗が後続の retry で回復した場合は通知しません。
 
@@ -131,7 +130,7 @@ Cloudflare Free では Log Explorer の Scheduled Query と Email Sending が有
 
 日報は直近24時間（前回の日報以降）に初回収集された記事を P0 → P1 → P2、priority score、公開時刻の順で最大30件掲載し、記事要約、次の一手、取得成功率、正常 / 異常 Source 数を含めます。新着が0件でも収集健康度を送信します。外部由来のタイトル、URL、要約は HTML escape してからメールへ埋め込みます。
 
-Workers Logs の構造化 event `ingest_source_manual_review`、`ingest_batch_retry`、`ingest_archive_failed` は調査用として引き続き出力します。
+Workers Logs の構造化 event `ingest_source_manual_review`、`ingest_batch_retry`、`ingest_archive_failed`、`ingest_semantic_review_failed` は調査用として引き続き出力します。Worker のログはすべて `event` を持つオブジェクトで出力し、`test/architecture/` が文字列だけのログを検査で止めます。
 
 ## 障害対応
 

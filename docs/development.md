@@ -26,24 +26,29 @@ npm run db:migrate:local
 npm run cf:dev
 ```
 
-`cf:dev` は先に Astro を build し、静的ファイルと Worker API を同じ Wrangler 開発環境で起動します。情報源（Source）は Worker が起動時・収集時に `worker/sourceRegistry.ts` から同期するため、seed は不要です。
+`cf:dev` は先に Astro を build し、静的ファイルと Worker API を同じ Wrangler 開発環境で起動します。情報源（Source）は Worker が起動時・収集時に `worker/ingest/sourceRegistry.ts` から同期するため、seed は不要です。
 
 ## 品質チェック
 
 ```bash
-npm test          # worker/ と src/ の *.test.ts（node --test + tsx）
+npm run verify    # 下の5つを順に実行する
+```
+
+```bash
 npm run lint
+npm run typecheck
 npm run check
-npx tsc --noEmit
+npm test          # worker/・src/・test/ の *.test.ts（node --test + tsx）
 npm run build
 ```
 
-テストでは主に次を確認します。
+テストは3種類あります。
 
-- feed の解析
-- 24章が欠落していないこと、すべての章に最低3 Source が設定されていること
-- 一般 AI ニュースを除外すること
-- 企業導入・FDE 求人・日本のプライバシー情報を正しく扱うこと
+- 単体テスト（対象の隣の `*.test.ts`）：feed の解析、24章と Source の対応、Hard Gate と採点、Source Registry、API client など。
+- 契約テスト（`test/contract/`）：ローカルの D1 / KV を使って HTTP・Cron・Queue を実際に動かし、記録済みの結果（`golden/`）と照合します。挙動を意図して変えたときだけ `UPDATE_GOLDEN=1 npm test` で記録し直し、差分を確認して commit します。
+- 構造テスト（`test/architecture/`）：層の依存方向、循環 import、テーブルの書き込み担当、公開条件や API 呼び出しの置き場所を検査します。ルールの説明は [governance/architecture-map.md](governance/architecture-map.md) にあります。
+
+GitHub Actions（`.github/workflows/verify.yml`）も同じ `npm run verify` を実行しますが、Cloudflare の自動 deploy は止めません。
 
 ## npm scripts
 
@@ -51,6 +56,7 @@ npm run build
 |---|---|
 | `npm run dev` | 画面の開発サーバー |
 | `npm run build` | 静的ファイルを `dist/` に出力 |
+| `npm run verify` | lint・型検査・Astro check・テスト・build をまとめて実行 |
 | `npm run cf:dev` | build してから Worker を含めてローカル起動 |
 | `npm run cf:deploy` | build してから手元から本番へ deploy |
 | `npm run db:migrate:local` | ローカルの D1 に migration を適用 |
@@ -66,4 +72,4 @@ npm run build
 - 生成物 `dist/`、`.astro/`、`.wrangler/`、`.env*` は commit しない。
 - commit 前に `git diff --check` と品質チェックを実行する。
 - API key、DB password、接続文字列、secret は issue、README、commit に残さない。
-- API を変更した場合は、[api.md](api.md) と画面の呼び出しを同じ commit で更新する。
+- API を変更した場合は、`shared/api.ts` の型、[api.md](api.md)、`src/lib/api.ts` を同じ commit で更新する。
