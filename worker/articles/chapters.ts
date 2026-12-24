@@ -1,4 +1,4 @@
-import type { FdePillar } from './sourceRegistry';
+import type { FdePillar } from '../ingest/sourceRegistry';
 
 export type ChapterId =
   | 'customer.problem' | 'customer.use-case' | 'customer.process' | 'customer.roi'

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { articleOrderBy, normalizeArticleSort } from './articleSort.ts';
+import { articleOrderBy, normalizeArticleSort } from './sort.ts';
 
 test('defaults article sorting to first collection time', () => {
   assert.equal(normalizeArticleSort(undefined), 'newest');

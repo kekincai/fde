@@ -89,6 +89,6 @@ test('rate limits and missing YouTube feeds are deferred without a Queue retry',
 });
 
 test('QUEUE_MAX_RETRIES matches the queue consumer in wrangler.toml', () => {
-  const toml = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
+  const toml = readFileSync(new URL('../../wrangler.toml', import.meta.url), 'utf8');
   assert.equal(Number(toml.match(/^max_retries\s*=\s*(\d+)$/m)?.[1]), QUEUE_MAX_RETRIES);
 });

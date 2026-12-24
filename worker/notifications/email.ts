@@ -1,4 +1,4 @@
-import { SITE_URL } from '../src/data/site';
+import { SITE_URL } from '../../src/data/site';
 
 type NotificationEnv = {
   DB: D1Database;

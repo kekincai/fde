@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { chapterDefinitions, inferChapter } from './chapters.ts';
-import { chaptersFor, sourceRegistry } from './sourceRegistry.ts';
+import { chaptersFor, sourceRegistry } from '../ingest/sourceRegistry.ts';
 
 test('defines a complete 24 chapter FDE knowledge map', () => {
   assert.equal(chapterDefinitions.length, 24);

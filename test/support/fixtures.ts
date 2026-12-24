@@ -2,8 +2,8 @@
  * Source responses and Workers AI answers for the contract tests. Dates are relative to now so the
  * age-dependent rules (public baseline, P0 within 14 days, novelty) see the same ages on every run.
  */
-import { SEMANTIC_VETO_POLICY } from '../../worker/intelligence.ts';
-import { sourceRegistry } from '../../worker/sourceRegistry.ts';
+import { SEMANTIC_VETO_POLICY } from '../../worker/ingest/review.ts';
+import { sourceRegistry } from '../../worker/ingest/sourceRegistry.ts';
 import type { AiCall, TestPlatform } from './platform.ts';
 
 const DAY_MS = 86_400_000;

@@ -14,8 +14,8 @@ import { cache } from 'hono/cache';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import postgres from 'postgres';
 
-import { articleOrderBy, normalizeArticleSort } from './articleSort';
-import { chapterDefinitions, inferChapter } from './chapters';
+import { articleOrderBy, normalizeArticleSort } from './articles/sort';
+import { chapterDefinitions, inferChapter } from './articles/chapters';
 import {
   DAILY_DIGEST_CRON,
   INGEST_DISPATCH_CRON,
@@ -23,7 +23,7 @@ import {
   monitorIngestionHealth,
   sendConfigurationTest,
   sendDailyDigest
-} from './emailNotifications';
+} from './notifications/email';
 import {
   FETCH_USER_AGENT,
   ingestFailureKind,
@@ -34,19 +34,19 @@ import {
   willRetryInQueue,
   QUEUE_MAX_RETRIES,
   youtubeFeedRetryUrl
-} from './fetchPolicy';
-import { BodyTooLargeError, consumeRequestLimit, hasConfiguredBearerToken, isPublicAnalyticsEvent, readLimitedText } from './securityControls';
-import { readSnapshot } from './snapshot';
-import { chaptersFor, collectionStreamFor, sourceRegistry, type ContentType, type FdePillar, type SourceKind, type SourceRecord } from './sourceRegistry';
-import { evaluateCandidate, isBeforePublicBaseline, PUBLIC_BASELINE, reviewWithWorkersAI, SEMANTIC_MODEL, type SemanticDecision } from './intelligence';
+} from './ingest/fetchPolicy';
+import { BodyTooLargeError, consumeRequestLimit, hasConfiguredBearerToken, isPublicAnalyticsEvent, readLimitedText } from './platform/securityControls';
+import { readSnapshot } from './platform/snapshot';
+import { chaptersFor, collectionStreamFor, sourceRegistry, type ContentType, type FdePillar, type SourceKind, type SourceRecord } from './ingest/sourceRegistry';
+import { evaluateCandidate, isBeforePublicBaseline, PUBLIC_BASELINE, reviewWithWorkersAI, SEMANTIC_MODEL, type SemanticDecision } from './ingest/review';
 import {
   AI_PATTERN, BUILD_PATTERN, CUSTOMER_PATTERN, DELIVERY_PATTERN, DEPLOY_PATTERN,
   GOVERN_PATTERN, ORG_PATTERN, QUALITY_PATTERN, ROLE_PATTERN
-} from './vocabulary';
+} from './ingest/vocabulary';
 import {
   cleanText, compactTags, parseApiResponse, parseHtmlResponse, parseRssResponse, parseYoutubeHtmlResponse,
   type CorePillar, type DiscoveredItem
-} from './parsers';
+} from './ingest/parsers';
 
 export type IngestMessage = {
   sourceIds?: string[];

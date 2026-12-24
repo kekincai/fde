@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { DAILY_DIGEST_CRON, digestWindow, INGEST_DISPATCH_CRON, INGEST_HEALTH_CRON, renderConfigurationTest, renderDailyDigest, renderFailureEmail, sourceIssue, type SourceHealth } from './emailNotifications.ts';
+import { DAILY_DIGEST_CRON, digestWindow, INGEST_DISPATCH_CRON, INGEST_HEALTH_CRON, renderConfigurationTest, renderDailyDigest, renderFailureEmail, sourceIssue, type SourceHealth } from './email.ts';
 
 const healthySource: SourceHealth = {
   id: 'source-1', name: '公式 <Source>', homepage: 'https://example.com/?a=1&b=2',
@@ -72,7 +72,7 @@ test('日報は優先度・要約・取得健康度を含む', () => {
 });
 
 test('every cron wrangler.toml schedules is one the scheduled handler dispatches on', () => {
-  const toml = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
+  const toml = readFileSync(new URL('../../wrangler.toml', import.meta.url), 'utf8');
   const crons = JSON.parse(toml.match(/^crons\s*=\s*(\[.*\])$/m)?.[1] ?? '[]') as string[];
   const handled = [DAILY_DIGEST_CRON, INGEST_DISPATCH_CRON, INGEST_HEALTH_CRON];
   assert.deepEqual(crons.filter((cron) => !handled.includes(cron)), []);

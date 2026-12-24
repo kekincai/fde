@@ -46,7 +46,7 @@ test('body reader cancels an oversized streamed response', async () => {
 test('D1 rate limit counts atomically, rejects overflow, and resets after the window', async () => {
   const sqlite = new DatabaseSync(':memory:');
   try {
-    sqlite.exec(readFileSync(new URL('../migrations/0024_request_rate_limits.sql', import.meta.url), 'utf8'));
+    sqlite.exec(readFileSync(new URL('../../migrations/0024_request_rate_limits.sql', import.meta.url), 'utf8'));
     const db = {
       prepare(sql: string) {
         return {
@@ -93,7 +93,7 @@ test('challenge and session expiry comparisons use actual time rather than ISO t
     assert.equal(sqlite.prepare('SELECT ? > ? AS active').get(expired, now.replace('T', ' ').replace('.000Z', ''))?.active, 1);
     assert.equal(sqlite.prepare('SELECT julianday(?) > julianday(?) AS active').get(expired, now)?.active, 0);
     assert.equal(sqlite.prepare('SELECT julianday(?) > julianday(?) AS active').get('2026-09-20T00:07:00.000Z', now)?.active, 1);
-    const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../index.ts', import.meta.url), 'utf8');
     assert.doesNotMatch(source, /expires_at\s*(?:>|<=)\s*CURRENT_TIMESTAMP/);
   } finally {
     sqlite.close();

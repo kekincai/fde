@@ -1,4 +1,4 @@
-import type { ChapterId } from './chapters';
+import type { ChapterId } from '../articles/chapters';
 
 export type SourceKind = 'official' | 'careers' | 'platform' | 'government' | 'media' | 'community' | 'research' | 'report' | 'video';
 export type ContentType = 'news' | 'blog' | 'video' | 'paper' | 'report' | 'release' | 'case-study' | 'career';

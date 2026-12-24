@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   echoesPolicy, evaluateCandidate, isBeforePublicBaseline, reviewWithWorkersAI, SEMANTIC_REVIEW_POLICY,
   SEMANTIC_VETO_POLICY, semanticConfidence, semanticVerdict
-} from './intelligence.ts';
+} from './review.ts';
 import { sourceRegistry, type SourceRecord } from './sourceRegistry.ts';
 
 const source: SourceRecord = {
@@ -161,7 +161,7 @@ for (const fixture of fixtures) {
 }
 
 test('migration 0026 leaves rows rejected by the current review alone', () => {
-  const migration = readFileSync(new URL('../migrations/0026_rereview_old_semantic_verdicts.sql', import.meta.url), 'utf8');
+  const migration = readFileSync(new URL('../../migrations/0026_rereview_old_semantic_verdicts.sql', import.meta.url), 'utf8');
   const reasons = [
     semanticVerdict('publish', { ...noVeto, consumerOrEntertainment: true }, 0.9).reason,
     semanticVerdict('publish', { ...noVeto, rankingMarketOrDeal: true }, 0.9).reason,
