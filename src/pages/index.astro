@@ -1,9 +1,9 @@
 ---
 import RadarApp from '../components/RadarApp';
-import { SITE_NAME, SITE_URL } from '../../shared/site';
+import { SITE_NAME, SITE_TITLE, SITE_URL } from '../../shared/site';
 import '../styles/app.css';
 
-const title = `${SITE_NAME} — AI導入の一次情報を集約`;
+const title = SITE_TITLE;
 const description = `${SITE_NAME}は、AI導入に関する公式発表・導入事例・制度・求人などの一次情報を六時間ごとに収集し、FDEの観点と優先度で分類して並べる日本語サイトです。`;
 const image = `${SITE_URL}/ai-fde-mark-512.png`;
 // Text-heavy fonts load without blocking the first paint; the masthead face is subset to the six glyphs it draws.

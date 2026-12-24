@@ -1,4 +1,4 @@
-import { SITE_URL } from '../../shared/site';
+import { SITE_NAME_LATIN, SITE_URL } from '../../shared/site';
 import { visibleArticles } from '../articles/visibility';
 import { FETCH_RUN_TOTALS, fetchSuccessRate } from '../ingest/runs';
 import { sha256 } from '../platform/hash';
@@ -14,7 +14,7 @@ type NotificationEnv = {
 };
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
-const RESEND_SANDBOX_FROM = 'FDE Radar <onboarding@resend.dev>';
+const RESEND_SANDBOX_FROM = `${SITE_NAME_LATIN} <onboarding@resend.dev>`;
 
 /**
  * When an article first appeared. Written exactly like the expression index in migration 0025,
@@ -143,7 +143,7 @@ function emailFrame(title: string, lead: string, content: string): string {
           </td></tr>
           <tr><td style="padding:18px 28px 32px">${content}
             <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin-top:28px">
-              <tr><td style="background:#2059dc"><a href="${SITE_URL}" style="display:inline-block;padding:12px 18px;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700">FDE Radar を開く&nbsp;&nbsp;→</a></td></tr>
+              <tr><td style="background:#2059dc"><a href="${SITE_URL}" style="display:inline-block;padding:12px 18px;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700">${SITE_NAME_LATIN} を開く&nbsp;&nbsp;→</a></td></tr>
             </table>
           </td></tr>
         </table>
@@ -154,7 +154,7 @@ function emailFrame(title: string, lead: string, content: string): string {
 }
 
 export function renderFailureEmail(issues: SourceIssue[], checkedAt: Date): { subject: string; html: string; text: string } {
-  const subject = `【FDE Radar】収集異常 ${issues.length}件`;
+  const subject = `【${SITE_NAME_LATIN}】収集異常 ${issues.length}件`;
   const rows = issues.map((issue) => `<tr>
     <td style="padding:13px 12px;border-bottom:1px solid #d8e0eb;vertical-align:top"><a href="${escapeHtml(issue.homepage)}" style="color:#2059dc;font-weight:700;text-decoration:none">${escapeHtml(issue.name)}</a></td>
     <td style="padding:13px 12px;border-bottom:1px solid #d8e0eb;vertical-align:top;color:#b94332">${escapeHtml(issue.detail)}</td>
@@ -180,7 +180,7 @@ export function renderDailyDigest(
   healthySources: number,
   issueCount: number
 ): { subject: string; html: string; text: string } {
-  const subject = `【FDE Radar 日報】${day}｜新着 ${totalArticles}件`;
+  const subject = `【${SITE_NAME_LATIN} 日報】${day}｜新着 ${totalArticles}件`;
   const successRate = fetchSuccessRate(runs.runs, runs.successful_runs);
   const metrics = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:collapse;margin-bottom:26px;border:1px solid #d8e0eb">
     <tr>
@@ -313,7 +313,7 @@ export async function sendConfigurationTest(env: NotificationEnv, now = new Date
 
 export function renderConfigurationTest(now: Date): { subject: string; html: string; text: string } {
   return {
-    subject: '【FDE Radar】メール通知テスト',
+    subject: `【${SITE_NAME_LATIN}】メール通知テスト`,
     html: emailFrame(
       'メール通知の接続に成功しました',
       `${formatJst(now.toISOString())} に Cloudflare Workers から Resend へ接続しました。`,
@@ -323,6 +323,6 @@ export function renderConfigurationTest(now: Date): { subject: string; html: str
         <div style="padding:14px 15px;font-size:14px;line-height:1.7;color:#4e5d75"><b style="color:#2059dc">毎日のフィールドインテリジェンス</b><br>毎日18:30（日本時間）に新着記事と収集状況を集約</div>
       </div>`
     ),
-    text: `FDE Radar メール通知テスト\n${formatJst(now.toISOString())} に接続成功。\n失敗アラートと毎日18:30の日報を送信します。\n${SITE_URL}`
+    text: `${SITE_NAME_LATIN} メール通知テスト\n${formatJst(now.toISOString())} に接続成功。\n失敗アラートと毎日18:30の日報を送信します。\n${SITE_URL}`
   };
 }

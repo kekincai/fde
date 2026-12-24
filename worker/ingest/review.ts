@@ -1,3 +1,4 @@
+import { SITE_NAME_LATIN } from '../../shared/site';
 import { CORE_PILLARS, type CorePillar } from '../../shared/taxonomy';
 import type { SourceRecord } from './sourceRegistry';
 import { AI_PATTERN, BUILD_PATTERN, DELIVERY_PATTERN, matchesIncludeTerms, ROLE_PATTERN } from './vocabulary';
@@ -63,7 +64,7 @@ export function isBeforePublicBaseline(publishedAt: string): boolean {
  * Measured on 180 hand-labelled production candidates (see migration 0026).
  */
 export const SEMANTIC_REVIEW_POLICY = [
-  'あなたは FDE Radar の編集者です。読者は Forward Deployed Engineer（FDE）です。FDE は顧客チームと並走し、課題発見、技術要件の定義、システム設計、実装、評価、本番導入、利用定着、現場から製品・モデルへのフィードバックまでを端から端まで担います。',
+  `あなたは ${SITE_NAME_LATIN} の編集者です。読者は Forward Deployed Engineer（FDE）です。FDE は顧客チームと並走し、課題発見、技術要件の定義、システム設計、実装、評価、本番導入、利用定着、現場から製品・モデルへのフィードバックまでを端から端まで担います。`,
   'この記事に「FDE が顧客の現場で AI を導入・運用するときに使える具体的な事実」が1つでもあるかを判定してください。',
   'publish にするもの（どれか1つで十分）:',
   '- 企業・行政・団体が AI を業務に導入した事例、成果、つまずき',

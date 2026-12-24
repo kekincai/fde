@@ -8,7 +8,7 @@ import type { Article } from '../../data/articles';
 import { OPEN_DATA } from '../../lib/api';
 import type { CoverageChapter, Overview, User } from '../../../shared/api';
 import { printPaper } from './print';
-import { REPO_URL, SITE_HOST } from '../../../shared/site';
+import { REPO_URL, SITE_HOST, SITE_NAME } from '../../../shared/site';
 import { kanjiNum, paperDate, type Issue } from './typeset';
 import type { RadarState } from './useRadarState';
 
@@ -78,7 +78,7 @@ export function ChapterLink({ id, className, children, label }: LinkProps & { id
 
 /** The paper's name in the calligraphic face. */
 export function Daiji({ className = '' }: { className?: string }) {
-  return <span className={`daiji ${className}`}>ＦＤＥレーダー</span>;
+  return <span className={`daiji ${className}`}>{SITE_NAME}</span>;
 }
 
 const headerNav: Array<{ to: Section; label: string }> = [
@@ -95,7 +95,7 @@ export function PaperHeader({ current, folio }: { current: Section; folio: React
   const { issue } = paper;
   const items = paper.user?.isAdmin ? [...headerNav, { to: 'admin' as Section, label: '管理' }] : headerNav;
   return <header className="running-head">
-    <SectionLink to="front" className="running-daiji" label="ＦＤＥレーダー 一面へ"><Daiji /></SectionLink>
+    <SectionLink to="front" className="running-daiji" label={`${SITE_NAME} 一面へ`}><Daiji /></SectionLink>
     <span className="running-date">{issue ? `${paperDate(issue.date, { era: false })}　${issue.kind}` : ''}</span>
     <nav className="running-nav" aria-label="紙面案内">
       {items.map((item) => <SectionLink key={item.to} to={item.to} current={item.to === current}>{item.label}</SectionLink>)}
@@ -123,6 +123,6 @@ export function SiteFooter() {
       <a href={REPO_URL} target="_blank" rel="noreferrer">GitHub</a>
       <button type="button" className="colophon-print" onClick={printPaper}>この面を印刷（ブランケット判）</button>
     </p>
-    <p className="colophon-imprint">ＦＤＥレーダー　{issue && `${paperDate(issue.date, { era: false })}　${issue.kind}　${kanjiNum(issue.han)}版　`}{SITE_HOST}</p>
+    <p className="colophon-imprint">{SITE_NAME}　{issue && `${paperDate(issue.date, { era: false })}　${issue.kind}　${kanjiNum(issue.han)}版　`}{SITE_HOST}</p>
   </footer>;
 }

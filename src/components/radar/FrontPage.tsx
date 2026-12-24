@@ -10,6 +10,7 @@ import { forwardRef, useEffect, useId, useMemo, useState, type FocusEvent, type 
 import type { ArticleListParams, CoverageChapter, Pagination } from '../../../shared/api';
 import { CORE_PILLARS, type Priority, type Region, type SortOrder } from '../../../shared/taxonomy';
 import { japanLensLabels, pillarLabels, priorityMeta, topics, type Article } from '../../data/articles';
+import { SITE_NAME } from '../../../shared/site';
 import { articleListPath, listArticles } from '../../lib/api';
 import { isThinChapter, parseDate, usefulNote } from './model';
 import { ArticleLink, ChapterLink, Daiji, onPlainClick, SectionLink, SiteFooter, usePaper } from './Paper';
@@ -133,7 +134,7 @@ function Masthead({ searchRef, filtersOpen, filterCount, onToggleFilters }: { se
     { to: 'about', label: 'ＦＤＥとは', folio: '社説' }
   ];
   return <div className="fp-band">
-    <SectionLink to="front" className="fp-title" label="ＦＤＥレーダー 一面へ">
+    <SectionLink to="front" className="fp-title" label={`${SITE_NAME} 一面へ`}>
       <span className="fp-daiji-box tate-always"><Daiji /></span>
       <span className="fp-dateline tate-always">
         {issue && <>

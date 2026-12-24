@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 
 import type { AnalyticsSection } from '../../shared/analytics';
 import type { CoverageChapter, Overview, User } from '../../shared/api';
+import { pageTitle, SITE_TITLE } from '../../shared/site';
 import type { Article, Channel } from '../data/articles';
 import { track } from '../lib/analytics';
 import { getAccount, getArticle, getCoverage, getOverview, setBookmark } from '../lib/api';
@@ -20,10 +21,8 @@ import { defaultState, urlFor, useRadarState, type RadarState, type RadarView } 
 
 const AdminDashboard = lazy(() => import('./AdminDashboard'));
 
-const BASE_TITLE = 'ＦＤＥレーダー — AI導入の一次情報を集約';
-const pageTitles: Record<string, string> = {
-  三面: '二十四の問い — ＦＤＥレーダー', 社説: 'ＦＤＥとは — ＦＤＥレーダー', 管理: '管理 — ＦＤＥレーダー'
-};
+/** Pages with a name of their own, by folio; the others carry the site's title. */
+const pageNames: Record<string, string> = { 三面: '二十四の問い', 社説: 'ＦＤＥとは', 管理: '管理' };
 
 function isTyping(target: EventTarget | null) {
   return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
@@ -108,7 +107,8 @@ export default function RadarApp() {
   const mainRef = useRef<HTMLElement>(null);
   const firstPage = useRef(true);
   useEffect(() => {
-    document.title = maintenance ? 'メンテナンス中 — ＦＤＥレーダー' : story ? `${story.title} — ＦＤＥレーダー` : pageTitles[folio] ?? BASE_TITLE;
+    const page = maintenance ? 'メンテナンス中' : story ? story.title : pageNames[folio];
+    document.title = page ? pageTitle(page) : SITE_TITLE;
   }, [folio, maintenance, story]);
   useEffect(() => {
     if (!ready) return;

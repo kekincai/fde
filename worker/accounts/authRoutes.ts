@@ -8,6 +8,7 @@ import {
   type RegistrationResponseJSON
 } from '@simplewebauthn/server';
 
+import { SITE_NAME_LATIN } from '../../shared/site';
 import { errorMessage } from '../platform/errors';
 import { sha256 } from '../platform/hash';
 import { newRouter, requireUser, sameOriginOnly } from '../platform/http';
@@ -30,7 +31,7 @@ authRoutes.post('/api/auth/passkey/register/options', sameOriginOnly(), async (c
   const webauthnUserID = crypto.getRandomValues(new Uint8Array(32));
   const { rpID } = relyingParty(c.req.raw);
   const options = await generateRegistrationOptions({
-    rpName: 'FDE Radar', rpID, userName: displayName, userDisplayName: displayName,
+    rpName: SITE_NAME_LATIN, rpID, userName: displayName, userDisplayName: displayName,
     userID: webauthnUserID, attestationType: 'none', supportedAlgorithmIDs: [-7, -257],
     authenticatorSelection: { residentKey: 'required', userVerification: 'required' }
   });

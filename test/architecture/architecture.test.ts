@@ -138,3 +138,10 @@ test('the reader app talks to the Worker only through src/lib/api.ts', () => {
     assert.doesNotMatch(text, /\bfetch\(/, `${file} calls fetch; add a function to src/lib/api.ts instead`);
   }
 });
+
+test('the site is named in shared/site.ts and nowhere else', () => {
+  for (const file of production.filter((name) => name !== 'shared/site.ts')) {
+    const text = read(file).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    assert.doesNotMatch(text, /ＦＤＥレーダー|FDE Radar/, `${file} spells out the site's name; use SITE_NAME or SITE_NAME_LATIN`);
+  }
+});

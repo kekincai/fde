@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 
 import type { Session, User } from '../../../shared/api';
+import { SITE_NAME } from '../../../shared/site';
 import { ApiError, listSessions, logout as endSession, passkeyOptions, passkeyVerify, revokeSession } from '../../lib/api';
 import { formatDate } from './model';
 
@@ -121,7 +122,7 @@ export default function AuthDrawer({ open, user, bookmarkCount, onClose, onAuthe
     <button type="button" className={`au-scrim ${open ? 'is-visible' : ''}`} onClick={onClose} aria-label="閉じる" tabIndex={open ? 0 : -1} />
     <aside ref={drawerRef} className={`au-drawer ${open ? 'is-open' : ''}`} role="dialog" aria-modal="true" aria-labelledby="au-title" aria-hidden={!open} inert={!open ? true : undefined}>
       <header className="au-head">
-        <h2 id="au-title">{user ? 'アカウント' : 'ＦＤＥレーダーに参加'}</h2>
+        <h2 id="au-title">{user ? 'アカウント' : `${SITE_NAME}に参加`}</h2>
         <button type="button" className="au-close" onClick={onClose}>閉じる</button>
       </header>
       {user ? <div className="au-body">
@@ -154,7 +155,7 @@ export default function AuthDrawer({ open, user, bookmarkCount, onClose, onAuthe
           {message && <p className="au-error" role="alert">{message}</p>}
           <button className="btn btn-kuro btn-wide" disabled={busy}>{busy ? '端末で確認中…' : mode === 'login' ? 'パスキーでログイン' : 'パスキーを作成'}</button>
         </form>
-        <p className="au-note">生体情報は端末の外へ送信されません。ＦＤＥレーダーは公開鍵だけを保存します。同期型パスキーなら別の端末でも利用できます。</p>
+        <p className="au-note">生体情報は端末の外へ送信されません。{SITE_NAME}は公開鍵だけを保存します。同期型パスキーなら別の端末でも利用できます。</p>
       </div>}
     </aside>
   </>;
