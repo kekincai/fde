@@ -81,7 +81,7 @@
       ],
       "popularArticles": [
         {
-          "id": "<id-4>",
+          "id": "<id-5>",
           "title": "How Acme Bank deploys ChatGPT Enterprise for customer support in production",
           "source_name": "OpenAI News",
           "opens": 1,
@@ -90,7 +90,7 @@
           "readers": 2
         },
         {
-          "id": "<id-5>",
+          "id": "<id-4>",
           "title": "三井住友銀行、生成AIエージェントを本番導入 問い合わせ対応を40%短縮",
           "source_name": "Publickey",
           "opens": 0,

@@ -147,7 +147,7 @@
     "body": {
       "articles": [
         {
-          "id": "<id-4>",
+          "id": "<id-5>",
           "canonical_url": "https://openai.com/news/acme-bank",
           "canonical_url_hash": "e2e73987c1f3ba255b3dffd19da9ce5d8213ac5e1806561c6ce3758ee46e493b",
           "external_item_id": "https://openai.com/news/acme-bank",
@@ -242,19 +242,19 @@
     {
       "event_name": "bookmark_save",
       "user_id": "<id-1>",
-      "article_id": "<id-4>",
+      "article_id": "<id-5>",
       "section": "saved"
     },
     {
       "event_name": "bookmark_save",
       "user_id": "<id-1>",
-      "article_id": "<id-5>",
+      "article_id": "<id-4>",
       "section": "saved"
     },
     {
       "event_name": "bookmark_remove",
       "user_id": "<id-1>",
-      "article_id": "<id-4>",
+      "article_id": "<id-5>",
       "section": "saved"
     }
   ]

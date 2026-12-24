@@ -57,7 +57,7 @@
       "event_name": "article_open",
       "user_id": "<id-1>",
       "anonymous_id_hash": "7fce38c63fcf1dbb90f809bb4ecdb1458fed45780d367f3ab4032f3c73e5f86b",
-      "article_id": "<id-4>",
+      "article_id": "<id-5>",
       "section": "japan",
       "device_type": "tablet",
       "metadata": "{\"sessionIdHash\":\"84097828fc31a8c8d29210df48901a85de7fd013f686b17be77d1be29cb7a98b\",\"referrerHost\":\"\"}"
@@ -66,7 +66,7 @@
       "event_name": "source_click",
       "user_id": null,
       "anonymous_id_hash": "c5bea83e1b8ecb5e422fd3272bbd1480c9cd4cce216d010c3daac036c1e6e8a5",
-      "article_id": "<id-4>",
+      "article_id": "<id-5>",
       "section": "",
       "device_type": "desktop",
       "metadata": "{\"sessionIdHash\":\"\",\"referrerHost\":\"\"}"

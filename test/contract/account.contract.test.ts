@@ -117,6 +117,8 @@ test('bookmarks save visible articles once and list them with the article filter
   const save = await api(platform, 'PUT', `/api/bookmarks/${articleId}`, asReader);
   const saveAgain = await api(platform, 'PUT', `/api/bookmarks/${articleId}`, asReader);
   const japanese = (await rows(platform, "SELECT id FROM articles WHERE source_id = 'publickey-ai'"))[0].id as string;
+  // Bookmark times have one-second resolution; without a gap the newest-first order of two saves is arbitrary.
+  await platform.env.DB.prepare("UPDATE user_bookmarks SET created_at = datetime('now', '-1 minute') WHERE article_id = ?").bind(articleId).run();
   await api(platform, 'PUT', `/api/bookmarks/${japanese}`, asReader);
   const me = await api(platform, 'GET', '/api/auth/me', { cookie: reader.cookie });
   const titles = async (query: string) => {
