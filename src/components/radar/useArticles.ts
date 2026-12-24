@@ -42,7 +42,9 @@ export function useArticles(state: RadarState, { enabled, userKey, onUnauthorize
       }).catch((reason) => {
         if (reason instanceof DOMException && reason.name === 'AbortError') return;
         // The API answers 503 when D1 refuses reads; a request that never got an answer says nothing about it.
+        // An answer that cannot be read is still an answer, and it was not a 503.
         if (reason instanceof ApiError) setUnavailable(reason.status === 503);
+        else if (reason instanceof SyntaxError) setUnavailable(false);
         // Never show the previous list under an error: it would read as the result of this request.
         setArticles([]);
         setPagination(emptyPagination);

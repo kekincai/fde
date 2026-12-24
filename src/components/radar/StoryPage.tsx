@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { contentTypeLabels, decisionLabels, japanLensLabels, pillarLabels, priorityMeta, sourceKindLabels, type Article } from '../../data/articles';
-import { listArticles } from '../../lib/api';
+import { ApiError, listArticles } from '../../lib/api';
 import { usefulNote } from './model';
 import { ArticleLink, ChapterLink, PaperHeader, SectionLink, SiteFooter, usePaper } from './Paper';
 import { actionItems, hostOf, kanjiDigits, kanjiMonthDay, kanjiNum, kanjiTime, monthDay, splitHeadline, zen } from './typeset';
@@ -38,7 +38,8 @@ function useRelated(article: Article | null) {
     const controller = new AbortController();
     listArticles({ chapter: chapterId, pageSize: 5 }, { signal: controller.signal })
       .then((page) => setRelated({ id: articleId, items: page.articles.filter((item) => item.id !== articleId).slice(0, 4) }))
-      .catch(() => undefined);
+      // A refusal means no related articles for this visit, not the ones an earlier visit loaded.
+      .catch((error) => { if (error instanceof ApiError) setRelated({ id: articleId, items: [] }); });
     return () => controller.abort();
   }, [articleId, chapterId]);
   return related.id === articleId ? related.items : [];
