@@ -24,8 +24,8 @@ export type ArticleListParams = {
 export type Pagination = { page: number; pageSize: number; total: number; totalPages: number };
 
 /**
- * An article row with its source, as the list and article endpoints send it. These are the columns
- * the reader app reads; the Worker currently sends every column of the row.
+ * An article row with its source, as the list, article and bookmark endpoints send it: exactly
+ * these fields and no others. To send another column, add it here and to the Worker's ARTICLE_FIELDS.
  */
 export type ArticleRow = {
   id?: string;

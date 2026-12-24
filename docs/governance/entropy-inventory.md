@@ -47,7 +47,7 @@
 | V2 | 日报定时已关，`docs/operations.md`、`docs/architecture.md` 和测试邮件正文仍写“每天 18:30 发送日报” | 文档已按事实更正为“定时发送停止中”；测试邮件正文 ⏸ 取决于日报去留（P1） |
 | V3 | `docs/architecture.md` 的目录结构仍是重构前的平铺文件 | ✅ 架构、开发、接口、采集、运维文档已同步 |
 | V4 | 没有任何 CI；推送到 `main` 即部署，测试失败也会上线 | 🔧 加 `npm run verify` 与工作流；是否作为部署门禁 ⏸ |
-| V5 | `/api/articles` 返回 `articles` 表全部列（`a.*`），包含读者端不用的内部字段 | ⏸ 收窄属于对外契约变更 |
+| V5 | `/api/articles` 返回 `articles` 表全部列（`a.*`），包含读者端不用的内部字段 | ✅ 只返回契约类型里的 27 个字段，字段清单由类型约束为一处 |
 | V6 | 规则直接发布的候选记录 `semantic_decision = 'pending'`（应为“未审查”语义） | ⏸ 改动会影响存量数据的含义 |
 | V7 | Qiita 回填的起始日取 UTC 日期（JST 基线日的前一天） | ⏸ 行为差一天，无害但不精确 |
 | V8 | HTML 列表页解析没有自动化测试（依赖 Workers 运行时） | 🔧 可用 `wrangler dev` 手动验证；长期需 workerd 测试 |

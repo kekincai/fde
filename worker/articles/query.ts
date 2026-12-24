@@ -27,7 +27,20 @@ const ANY_PILLAR = 'すべて';
 const ANY_PRIORITY = 'ALL';
 const MAX_PAGE_SIZE = 25;
 
-const ARTICLE_COLUMNS = 'a.*, s.name AS source_name, s.source_kind';
+/**
+ * Where each field of the contract's article row comes from. The type makes this list and
+ * `ArticleRow` change together; columns the reader app does not read stay in the database.
+ */
+const ARTICLE_FIELDS: Record<keyof ArticleRow, string> = {
+  id: 'a.id', title: 'a.title', canonical_url: 'a.canonical_url', source_name: 's.name',
+  source_kind: 's.source_kind', region: 'a.region', country_relevance: 'a.country_relevance', core_pillar: 'a.core_pillar',
+  pillar: 'a.pillar', japan_lens: 'a.japan_lens', topic_layers: 'a.topic_layers', affected_stack: 'a.affected_stack',
+  relevance_tags: 'a.relevance_tags', priority_level: 'a.priority_level', recommended_action: 'a.recommended_action', evidence: 'a.evidence',
+  content_type: 'a.content_type', published_at: 'a.published_at', first_seen_at: 'a.first_seen_at', discovered_at: 'a.discovered_at',
+  summary: 'a.summary', summary_ja: 'a.summary_ja', fde_score: 'a.fde_score', why_it_matters: 'a.why_it_matters',
+  chapter_id: 'a.chapter_id', semantic_decision: 'a.semantic_decision', semantic_confidence: 'a.semantic_confidence'
+};
+const ARTICLE_COLUMNS = Object.entries(ARTICLE_FIELDS).map(([field, column]) => `${column} AS ${field}`).join(', ');
 
 export function parseArticleFilter(param: (name: keyof ArticleListParams) => string | undefined): ArticleFilter {
   return {
